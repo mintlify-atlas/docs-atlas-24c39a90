@@ -1,0 +1,117 @@
+---
+title: "Public contact form: submission and notifications"
+description: "How the Bermudez Legal contact form works — fields, client and server validation, rate limiting, database storage, and email notifications via Brevo."
+---
+
+The contact form at `/contact` lets prospective clients send a message directly to the firm. The form validates input on both the client and the server, stores every submission in the database, and sends an email notification to the admin address via Brevo. Submissions are also accessible from the admin panel under **Messages**.
+
+## Form fields
+
+| Field | Required | Validation |
+|-------|----------|-----------|
+| **Name** | Yes | Minimum 2 characters |
+| **Email** | Yes | Must be a valid email address |
+| **Phone** | No | Any string; no format enforced |
+| **Subject** | Yes | Minimum 3 characters |
+| **Message** | Yes | Minimum 10 characters |
+
+Phone is the only optional field. The form uses React Hook Form with Zod validation, so field errors appear inline immediately after the user leaves a field or attempts to submit.
+
+## Submission flow
+
+<Steps>
+  <Step title="Client-side validation">
+    When the visitor clicks **Enviar Mensaje**, React Hook Form runs the Zod schema against all fields. Any field that fails displays its error message inline. The form will not submit until all required fields pass.
+  </Step>
+  <Step title="POST /api/v1/contact">
+    If client validation passes, the form sends a `POST` request to `/api/v1/contact` with the field values as a JSON body. The loading state replaces the submit button label with a spinner.
+  </Step>
+  <Step title="Server-side validation">
+    The API route runs the same Zod schema on the server. If the payload is invalid, it returns HTTP 400 with `{ success: false, error: "Datos invalidos. Verifica todos los campos." }`.
+  </Step>
+  <Step title="Database storage">
+    Valid submissions are saved to the `ContactMessage` table with an initial status of `new`. The record is persisted before the email is sent, so a failed email notification never causes a submission to be lost.
+  </Step>
+  <Step title="Email notification">
+    If the `ADMIN_EMAIL` environment variable is set, the API sends an HTML email to that address via Brevo. The email contains the sender's name, email, phone (if provided), subject, and message body, along with the submission timestamp and database ID.
+  </Step>
+</Steps>
+
+## API endpoint
+
+The contact endpoint accepts a single method:
+
+```
+POST /api/v1/contact
+```
+
+**Request body:**
+
+```json
+{
+  "name": "María García",
+  "email": "maria@ejemplo.com",
+  "phone": "+502 5555 1234",
+  "subject": "Consulta sobre propiedad intelectual",
+  "message": "Quisiera información sobre el registro de una marca comercial en Guatemala."
+}
+```
+
+**Success response (HTTP 200):**
+
+```json
+{ "success": true }
+```
+
+**Validation error (HTTP 400):**
+
+```json
+{
+  "success": false,
+  "error": "Datos invalidos. Verifica todos los campos."
+}
+```
+
+**Rate limit exceeded (HTTP 429):**
+
+```json
+{ "error": "Too many requests. Please try again later." }
+```
+
+For full schema details, see [Contact endpoint](/api/public/contact).
+
+## Rate limiting
+
+The contact endpoint is rate-limited to **5 requests per IP address per 60 seconds**. This is enforced in `src/middleware.ts` using an in-memory store. If the limit is exceeded, the middleware returns HTTP 429 with a `Retry-After: 60` header before the request reaches the route handler.
+
+<Note>
+The rate limit store is in-memory, so it resets on server restart. In a multi-instance deployment (e.g., multiple Vercel serverless instances), each instance maintains its own counter. Consider a Redis-backed rate limiter for stricter enforcement across instances.
+</Note>
+
+## Error states and success confirmation
+
+The form handles three states after submission:
+
+**Success** — A green banner appears above the form reading "Mensaje enviado. Gracias por escribirnos. Te respondemos pronto." The form fields are cleared automatically.
+
+**Validation error** — Field-level messages appear in red below each invalid input, matching the Zod constraints (minimum lengths, email format).
+
+**Server or network error** — A red banner appears above the form with the error message returned by the API, or "Error de conexion. Intenta nuevamente." if the request could not be sent at all.
+
+## Configuring the notification email
+
+The admin notification email is sent to the address in the `ADMIN_EMAIL` environment variable. If `ADMIN_EMAIL` is not set, the message is still saved to the database — only the email notification is skipped.
+
+The email subject prefix and the form's success/error messages are configurable in `src/config/pages/contact.ts`:
+
+```typescript
+export const contactConfig = {
+  form: {
+    subjectPrefix: 'Nuevo mensaje de contacto - Bermudez Legal Consulting',
+    successMessage: 'Mensaje enviado correctamente. Nos contactaremos pronto.',
+    errorMessage: 'Error al enviar el mensaje. Por favor intente de nuevo.',
+  },
+}
+```
+
+The sender name and sender email address used by Brevo are controlled by the `BREVO_SENDER_NAME` and `BREVO_SENDER_EMAIL` environment variables.

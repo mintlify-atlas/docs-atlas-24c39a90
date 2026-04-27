@@ -1,0 +1,81 @@
+---
+title: "Bermudez Legal Consulting: law firm platform"
+description: "Bermudez Legal Consulting is a full-stack platform for law firms — manage appointments, messages, and blog content from one unified admin panel."
+---
+
+Bermudez Legal Consulting is a complete web platform designed for legal consulting firms. It combines a professional public-facing website with a powerful internal administration panel — giving your team everything needed to manage client communications, appointments, and content publishing without touching code.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the platform running locally in under 10 minutes with Docker and pnpm.
+  </Card>
+  <Card title="Admin Panel" icon="gauge" href="/admin/overview">
+    Explore the dashboard, messages, appointments, blog, and user management.
+  </Card>
+  <Card title="Public Website" icon="globe" href="/public/overview">
+    Learn how the public site works, including the blog and contact form.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Full REST API documentation for all endpoints, schemas, and auth.
+  </Card>
+</CardGroup>
+
+## What's included
+
+Bermudez Legal Consulting ships two main experiences in a single Next.js application:
+
+**Public website** — An SEO-optimized site presenting the firm's services, blog articles, team information, pricing, and a contact form that delivers inquiries directly to the admin panel.
+
+**Admin panel** — A protected dashboard at `/admin` where staff can respond to client messages, manage appointment scheduling with a visual calendar, publish blog content using a rich-text editor, and track activity through reports and an audit log.
+
+<CardGroup cols={2}>
+  <Card title="Appointment management" icon="calendar" href="/admin/appointments">
+    Full CRUD scheduling with calendar view, email confirmations, and ICS export.
+  </Card>
+  <Card title="Message inbox" icon="envelope" href="/admin/messages">
+    Respond to client inquiries directly from the panel with email templates.
+  </Card>
+  <Card title="Blog CMS" icon="pen-to-square" href="/admin/blog-management">
+    Publish articles with BlockNote editor, image uploads, and scheduled publishing.
+  </Card>
+  <Card title="Roles & Permissions" icon="shield" href="/admin/users-permissions">
+    Fine-grained RBAC with superadmin, admin, staff, and editor roles.
+  </Card>
+</CardGroup>
+
+## Technology stack
+
+The platform is built on a modern, production-ready stack:
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 15 (App Router) |
+| Language | TypeScript 5 |
+| Database | PostgreSQL 16 via Prisma ORM |
+| Authentication | Better Auth 1.6.9 with TOTP 2FA |
+| Styling | Tailwind CSS 4 + shadcn/ui |
+| Rich text editor | BlockNote 0.49 |
+| Image CDN | Cloudinary |
+| Transactional email | Brevo |
+| Deployment | Vercel (recommended) |
+
+## Getting started
+
+<Steps>
+  <Step title="Install prerequisites">
+    You need Node.js 18+, pnpm, and Docker with Docker Compose installed on your system.
+  </Step>
+  <Step title="Configure environment variables">
+    Copy `.env.example` to `.env` and fill in your database, Cloudinary, and Brevo credentials. See [Environment Variables](/environment-variables) for the full reference.
+  </Step>
+  <Step title="Start the database and run migrations">
+    Use `pnpm db:up` to start PostgreSQL, then `pnpm db:migrate` and `pnpm db:seed` to set up the schema and initial admin user.
+  </Step>
+  <Step title="Start the development server">
+    Run `pnpm dev` and open [http://localhost:3000](http://localhost:3000) for the public site and [http://localhost:3000/admin/login](http://localhost:3000/admin/login) for the admin panel.
+  </Step>
+</Steps>
+
+<Note>
+The default admin credentials after seeding are `admin@example.com` / `admin123`. Change your password immediately after first login from **Settings → Change password**.
+</Note>

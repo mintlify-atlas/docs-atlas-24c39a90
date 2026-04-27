@@ -1,0 +1,62 @@
+---
+title: "Admin panel overview: sections, search, and notifications"
+description: "A guide to the Bermudez Legal admin panel — navigate every section, use global search, and stay current with real-time notifications."
+---
+
+The admin panel is the internal hub where your team manages every aspect of the firm's digital operations. You access it at `/admin` after authenticating at `/admin/login`. From here you can handle client messages, schedule and track appointments, publish blog content, manage users, and review system activity — all without modifying any code.
+
+## Navigating the panel
+
+The admin layout consists of a persistent **sidebar** on the left and a **header** at the top. Every protected page under `/admin` shares this layout.
+
+### Sidebar navigation
+
+The sidebar lists all major sections of the panel. Each item links directly to its corresponding page:
+
+| Section | Path | What it does |
+|---------|------|-------------|
+| Dashboard | `/admin` | Overview stats, activity chart, priority alerts, recent activity |
+| Messages | `/admin/mensajes` | Inbox for contact form submissions |
+| Appointments | `/admin/citas` | Full appointment management with calendar view |
+| Blog | `/admin/blog` | Create, edit, and publish articles |
+| Clients | `/admin/clientes` | Client directory derived from messages and appointments |
+| Reports | `/admin/reportes` | Conversion rate, top services, and response time metrics |
+| Templates | `/admin/plantillas` | Email templates for quick message replies |
+| Media | `/admin/medios` | Cloudinary image library |
+| Blocked dates | `/admin/bloqueos` | Dates closed to new appointment bookings |
+| Audit log | `/admin/audit` | Immutable history of all system actions |
+| Users | `/admin/usuarios` | Create and manage staff accounts |
+| Settings | `/admin/configuracion` | Your email signature, password, and 2FA |
+
+### Global search
+
+The **admin header** includes a global search bar that queries messages, appointments, and blog articles simultaneously. Type any keyword to surface matching records across all three collections without navigating to each section individually.
+
+## Real-time notifications
+
+The panel uses the `useAdminNotifications` hook (powered by TanStack Query polling) to check for new messages and pending appointments at a regular interval. When there are unread items, a notification badge appears in the header so you can act immediately — without refreshing the page.
+
+The same counts feed the **priority alerts** section on the dashboard, which surfaces a visible amber callout whenever unread messages or unconfirmed appointments are waiting for attention.
+
+## Panel sections
+
+<CardGroup cols={2}>
+  <Card title="Dashboard" icon="gauge" href="/admin/dashboard">
+    Stats cards, activity chart, priority alerts, and recent activity lists.
+  </Card>
+  <Card title="Messages" icon="envelope" href="/admin/messages">
+    Read, reply, and manage all incoming contact form messages.
+  </Card>
+  <Card title="Appointments" icon="calendar" href="/admin/appointments">
+    Schedule and track client appointments with a visual calendar.
+  </Card>
+  <Card title="Blog management" icon="pen-to-square" href="/admin/blog-management">
+    Create and publish articles with BlockNote and Cloudinary image uploads.
+  </Card>
+  <Card title="Users & permissions" icon="shield" href="/admin/users-permissions">
+    Manage team accounts and fine-grained role-based permissions.
+  </Card>
+  <Card title="Authentication" icon="lock" href="/auth/overview">
+    Learn about login, 2FA, and password recovery for admin accounts.
+  </Card>
+</CardGroup>

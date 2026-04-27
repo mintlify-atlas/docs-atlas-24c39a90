@@ -1,0 +1,352 @@
+---
+title: 'Blog API — content management endpoints'
+description: 'Create, retrieve, update, delete, and duplicate blog posts. Slugs are auto-generated from titles, and duplication creates an unpublished draft copy.'
+---
+
+The Blog resource manages all editorial content for the Bermudez Legal website. Posts can be created as drafts and published when ready. Slugs are generated automatically from the title if you omit them, and the duplicate endpoint lets you clone any post as a new unpublished draft. All endpoints require an active admin session.
+
+<Note>
+  All endpoints require a valid session cookie: `better-auth.session-token`. Requests without a session return `401`. Insufficient permissions return `403`.
+</Note>
+
+---
+
+## List posts
+
+```
+GET /api/admin/blog
+```
+
+Returns all blog posts sorted by creation date in descending order.
+
+### Response
+
+#### 200 — Success
+
+Returns an array of `BlogPost` objects.
+
+<ResponseField name="[].id" type="string" required>
+  Unique identifier (CUID).
+</ResponseField>
+
+<ResponseField name="[].slug" type="string" required>
+  URL-safe slug used in the public blog URL.
+</ResponseField>
+
+<ResponseField name="[].title" type="string" required>
+  Post title.
+</ResponseField>
+
+<ResponseField name="[].date" type="string" required>
+  Display date of the article in `YYYY-MM-DD` format.
+</ResponseField>
+
+<ResponseField name="[].summary" type="string" required>
+  Short summary used in listings and meta descriptions.
+</ResponseField>
+
+<ResponseField name="[].content" type="string" required>
+  Full post content (HTML or Markdown).
+</ResponseField>
+
+<ResponseField name="[].tags" type="string[]" required>
+  Tags applied to the post.
+</ResponseField>
+
+<ResponseField name="[].image" type="string">
+  Cover image URL. `null` if not set.
+</ResponseField>
+
+<ResponseField name="[].published" type="boolean" required>
+  Whether the post is publicly visible.
+</ResponseField>
+
+<ResponseField name="[].publishedAt" type="string">
+  ISO 8601 datetime when the post was published. `null` if still a draft.
+</ResponseField>
+
+<ResponseField name="[].createdAt" type="string" required>
+  ISO 8601 datetime of creation.
+</ResponseField>
+
+<ResponseField name="[].updatedAt" type="string" required>
+  ISO 8601 datetime of the last update.
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Create a post
+
+```
+POST /api/admin/blog
+```
+
+Creates a new blog post. If `slug` is omitted, it is automatically generated from `title`. The post is created as a draft (`published: false`) unless you explicitly set `published: true`.
+
+### Request body
+
+<ParamField body="title" type="string" required>
+  Post title. Minimum 3 characters.
+</ParamField>
+
+<ParamField body="date" type="string" required>
+  Display date for the article in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="summary" type="string" required>
+  Short summary for listings and SEO. Minimum 10 characters.
+</ParamField>
+
+<ParamField body="content" type="string" required>
+  Full post content.
+</ParamField>
+
+<ParamField body="slug" type="string">
+  URL-safe slug. Auto-generated from `title` if omitted. Returns `409` if the slug already exists.
+</ParamField>
+
+<ParamField body="tags" type="string[]">
+  Tags to apply to the post. Optional.
+</ParamField>
+
+<ParamField body="image" type="string">
+  Cover image URL. Optional.
+</ParamField>
+
+<ParamField body="published" type="boolean" default="false">
+  Set to `true` to publish immediately. Defaults to `false`.
+</ParamField>
+
+<ParamField body="publishedAt" type="string">
+  ISO 8601 datetime to record as the publication time. Optional.
+</ParamField>
+
+### Response
+
+#### 201 — Created
+
+Returns the newly created `BlogPost` object.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Missing required fields or validation failure. |
+| `401` | No active session. |
+| `409` | The provided slug already exists. |
+| `500` | Internal server error. |
+
+---
+
+## Get post by ID
+
+```
+GET /api/admin/blog/{id}
+```
+
+Returns a single blog post by its ID.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the blog post.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+Returns the `BlogPost` object.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `404` | Post not found. |
+| `500` | Internal server error. |
+
+---
+
+## Update a post
+
+```
+PUT /api/admin/blog/{id}
+```
+
+Updates one or more fields on an existing blog post. Only the fields you include are changed.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the post to update.
+</ParamField>
+
+### Request body
+
+All fields are optional. Provide only the fields you want to change.
+
+<ParamField body="title" type="string">
+  Updated post title.
+</ParamField>
+
+<ParamField body="slug" type="string">
+  Updated URL slug.
+</ParamField>
+
+<ParamField body="date" type="string">
+  Updated display date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="summary" type="string">
+  Updated summary.
+</ParamField>
+
+<ParamField body="content" type="string">
+  Updated post content.
+</ParamField>
+
+<ParamField body="tags" type="string[]">
+  Replacement tag list.
+</ParamField>
+
+<ParamField body="image" type="string">
+  Updated cover image URL.
+</ParamField>
+
+<ParamField body="published" type="boolean">
+  Updated publish state.
+</ParamField>
+
+<ParamField body="publishedAt" type="string">
+  Updated publication datetime.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+Returns the updated `BlogPost` object.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Delete a post
+
+```
+DELETE /api/admin/blog/{id}
+```
+
+Permanently deletes a blog post.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the post to delete.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+```json
+{ "success": true }
+```
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Duplicate a post
+
+```
+POST /api/admin/blog/{id}/duplicate
+```
+
+Creates an unpublished draft copy of the post. The copy's slug is set to `{original-slug}-copy`. If that slug already exists, a numeric counter is appended (`-copy-2`, `-copy-3`, and so on).
+
+<Note>
+  Requires the `manage_blog` permission. This permission is granted by default to `superadmin`, `admin`, and `editor` roles.
+</Note>
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the post to duplicate.
+</ParamField>
+
+### Response
+
+#### 201 — Created
+
+Returns the newly created duplicate `BlogPost` object. The copy is always unpublished (`published: false`).
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `403` | Missing `manage_blog` permission. |
+| `404` | Original post not found. |
+| `500` | Internal server error. |
+
+---
+
+## Example
+
+<RequestExample>
+
+```bash Create post
+curl -b cookies.txt \
+  -X POST http://localhost:3000/api/admin/blog \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Cómo proteger sus derechos laborales",
+    "date": "2024-06-01",
+    "summary": "Una guía práctica sobre los derechos de los trabajadores en Guatemala.",
+    "content": "<p>En este artículo exploramos...</p>",
+    "tags": ["laboral", "derechos"],
+    "published": false
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Create post — 201
+{
+  "id": "clxblog123456",
+  "slug": "como-proteger-sus-derechos-laborales",
+  "title": "Cómo proteger sus derechos laborales",
+  "date": "2024-06-01",
+  "summary": "Una guía práctica sobre los derechos de los trabajadores en Guatemala.",
+  "content": "<p>En este artículo exploramos...</p>",
+  "tags": ["laboral", "derechos"],
+  "image": null,
+  "published": false,
+  "publishedAt": null,
+  "createdAt": "2024-05-20T11:00:00.000Z",
+  "updatedAt": "2024-05-20T11:00:00.000Z"
+}
+```
+
+</ResponseExample>

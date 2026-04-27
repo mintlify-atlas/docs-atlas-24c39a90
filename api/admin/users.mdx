@@ -1,0 +1,339 @@
+---
+title: 'Users API — user and role management'
+description: 'Manage admin panel users, roles, and granular permissions. Create accounts, update roles, and control access. Changing a role invalidates all active sessions.'
+---
+
+The Users resource controls who can access the Bermudez Legal admin panel and what each person can do. Four roles are supported — `superadmin`, `admin`, `staff`, and `editor` — each with a default set of permissions. You can extend or restrict individual users with granular permission overrides. When a user's role or permissions are updated, all of their active sessions are invalidated immediately.
+
+<Note>
+  All endpoints require a valid session cookie: `better-auth.session-token`. Requests without a session return `401`. Most write operations additionally require the `manage_users` permission; attempting them without it returns `403`.
+</Note>
+
+---
+
+## Roles and default permissions
+
+| Role | Default permissions |
+|------|-------------------|
+| `superadmin` | All permissions |
+| `admin` | `view_reports`, `manage_blog`, `publish`, `delete_messages`, `delete_appointments`, `audit_log`, `assign_records` |
+| `staff` | `assign_records` |
+| `editor` | `manage_blog`, `publish` |
+
+### Available permissions
+
+| Permission | Description |
+|------------|-------------|
+| `view_reports` | Access conversion and activity reports |
+| `manage_blog` | Create, edit, and delete blog posts |
+| `publish` | Publish or unpublish blog content |
+| `delete_messages` | Permanently delete contact messages |
+| `delete_appointments` | Permanently delete appointments |
+| `audit_log` | View the audit log |
+| `assign_records` | Assign messages and appointments to other users |
+| `manage_users` | Create, edit, and delete admin users |
+| `maintenance_mode` | Enable or disable maintenance mode |
+
+---
+
+## List users
+
+```
+GET /api/admin/users
+```
+
+Returns all admin users. Password hashes are never included in the response.
+
+<Note>
+  Requires the `manage_users` permission.
+</Note>
+
+### Response
+
+#### 200 — Success
+
+Returns an array of `User` objects.
+
+<ResponseField name="[].id" type="string" required>
+  Unique identifier (CUID).
+</ResponseField>
+
+<ResponseField name="[].name" type="string">
+  Display name. `null` if not set.
+</ResponseField>
+
+<ResponseField name="[].email" type="string" required>
+  Email address used to sign in.
+</ResponseField>
+
+<ResponseField name="[].role" type="string" required>
+  User role. One of `superadmin`, `admin`, `staff`, or `editor`.
+</ResponseField>
+
+<ResponseField name="[].permissions" type="string[]">
+  Explicit permission overrides beyond what the role provides. `null` if none.
+</ResponseField>
+
+<ResponseField name="[].emailSignature" type="string">
+  HTML email signature appended to outgoing replies. `null` if not set.
+</ResponseField>
+
+<ResponseField name="[].twoFactorEnabled" type="boolean" required>
+  Whether TOTP two-factor authentication is active for this user.
+</ResponseField>
+
+<ResponseField name="[].emailVerified" type="boolean" required>
+  Whether the user's email address has been verified.
+</ResponseField>
+
+<ResponseField name="[].createdAt" type="string" required>
+  ISO 8601 datetime of account creation.
+</ResponseField>
+
+<ResponseField name="[].updatedAt" type="string" required>
+  ISO 8601 datetime of the last update.
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `403` | Missing `manage_users` permission. |
+| `500` | Internal server error. |
+
+---
+
+## Create a user
+
+```
+POST /api/admin/users
+```
+
+Creates a new admin panel user.
+
+<Note>
+  Requires the `manage_users` permission. Only a `superadmin` can create another `superadmin`. You cannot grant permissions that you yourself do not hold.
+</Note>
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  Email address for the new account. Must be a valid, unique email.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Initial password. Minimum 6 characters.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Display name for the new user. Optional.
+</ParamField>
+
+<ParamField body="role" type="string" default="staff">
+  Role to assign. One of `superadmin`, `admin`, `staff`, or `editor`. Defaults to `staff`.
+</ParamField>
+
+<ParamField body="permissions" type="string[]">
+  Additional permission overrides. You can only grant permissions you already hold. Optional.
+</ParamField>
+
+### Response
+
+#### 201 — Created
+
+Returns the newly created `User` object (without the password).
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Validation failure or email already in use. |
+| `401` | No active session. |
+| `403` | Missing `manage_users` permission, or attempting to create `superadmin` without being one, or granting a permission you don't hold. |
+| `500` | Internal server error. |
+
+---
+
+## Get current user profile
+
+```
+GET /api/admin/users/me
+```
+
+Returns the profile of the currently authenticated user.
+
+### Response
+
+#### 200 — Success
+
+Returns the `User` object for the authenticated session.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `404` | User record not found. |
+| `500` | Internal server error. |
+
+---
+
+## Update own profile
+
+```
+PUT /api/admin/users/me
+```
+
+Updates the authenticated user's own profile. Currently supports updating the email signature.
+
+### Request body
+
+<ParamField body="emailSignature" type="string">
+  HTML signature appended to outgoing email replies. Pass an empty string to clear it.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+Returns the updated `User` object.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Invalid request body. |
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Update a user's role or permissions
+
+```
+PUT /api/admin/users/{id}
+```
+
+Updates the role, permissions, or email signature of another user. If the role or permissions are changed, all of the target user's active sessions are immediately invalidated.
+
+<Note>
+  Requires the `manage_users` permission.
+</Note>
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the user to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="role" type="string">
+  New role. One of `superadmin`, `admin`, `staff`, or `editor`.
+</ParamField>
+
+<ParamField body="permissions" type="string[]">
+  Replacement permission override list.
+</ParamField>
+
+<ParamField body="emailSignature" type="string">
+  Updated HTML email signature.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+Returns the updated `User` object.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Invalid request body. |
+| `401` | No active session. |
+| `403` | Missing `manage_users` permission. |
+| `404` | User not found. |
+| `500` | Internal server error. |
+
+---
+
+## Delete a user
+
+```
+DELETE /api/admin/users/{id}
+```
+
+Permanently deletes an admin user. A user cannot delete their own account.
+
+<Note>
+  Requires the `manage_users` permission.
+</Note>
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the user to delete.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+```json
+{ "success": true }
+```
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Attempting to delete your own account. |
+| `401` | No active session. |
+| `403` | Missing `manage_users` permission. |
+| `500` | Internal server error. |
+
+---
+
+## Examples
+
+<RequestExample>
+
+```bash List users
+curl -b cookies.txt \
+  http://localhost:3000/api/admin/users
+```
+
+```bash Create user
+curl -b cookies.txt \
+  -X POST http://localhost:3000/api/admin/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "nuevo@bermudezlegal.com",
+    "password": "segura123",
+    "name": "Nuevo Usuario",
+    "role": "staff"
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Create user — 201
+{
+  "id": "clxuser789012",
+  "name": "Nuevo Usuario",
+  "email": "nuevo@bermudezlegal.com",
+  "role": "staff",
+  "permissions": null,
+  "emailSignature": null,
+  "twoFactorEnabled": false,
+  "emailVerified": false,
+  "createdAt": "2024-05-15T08:00:00.000Z",
+  "updatedAt": "2024-05-15T08:00:00.000Z"
+}
+```
+
+</ResponseExample>

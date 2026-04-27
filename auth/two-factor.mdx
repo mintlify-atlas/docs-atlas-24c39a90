@@ -1,0 +1,86 @@
+---
+title: "Set up TOTP two-factor authentication for admins"
+description: "Add TOTP two-factor authentication to your admin account — scan a QR code with any authenticator app and enter a 6-digit code at every login."
+---
+
+Two-factor authentication (2FA) requires you to provide a one-time code from your phone in addition to your password each time you sign in. This means that even if someone else learns your password, they still can't access your account without your physical device.
+
+The panel uses TOTP (Time-based One-Time Passwords) — 6-digit codes that rotate every 30 seconds and are generated offline by an authenticator app.
+
+## Compatible authenticator apps
+
+Any TOTP-compatible app works. Common options include:
+
+- Google Authenticator
+- Microsoft Authenticator
+- Authy
+- 1Password
+
+## Activate 2FA
+
+2FA is managed from **Settings** at `/admin/configuracion`. You must be logged in to complete setup.
+
+<Steps>
+  <Step title="Open the two-factor section">
+    Go to `/admin/configuracion` and scroll to the **Verificación en 2 Pasos** section. Click **Activar 2FA**.
+  </Step>
+  <Step title="Confirm your identity">
+    Enter your current password and click **Continuar**. This confirms it's you making the change.
+  </Step>
+  <Step title="Scan the QR code">
+    A QR code appears on screen. Open your authenticator app and scan it to add the account. If you can't scan the code, expand **¿No puedes escanear el QR?** to reveal the text secret you can enter manually.
+  </Step>
+  <Step title="Verify with a 6-digit code">
+    Enter the 6-digit code your authenticator app is currently showing, then click **Verificar y Activar**. The code is valid for 30 seconds — if it expires before you submit, wait for the next one.
+  </Step>
+  <Step title="Save your backup codes">
+    After verification, the panel displays a set of backup codes.
+
+    <Warning>
+    Save these backup codes somewhere safe right now. They are shown only once and cannot be retrieved later. You can use each code once if you lose access to your authenticator app.
+    </Warning>
+
+    Click **Copiar todos** to copy them to your clipboard, then store them in a secure location (a password manager is a good choice). Once you've saved them, click **He guardado mis códigos** to finish setup.
+  </Step>
+</Steps>
+
+## Signing in when 2FA is active
+
+Once 2FA is enabled, every login goes through a two-step process:
+
+<Steps>
+  <Step title="Enter your email and password">
+    Sign in at `/admin/login` as usual.
+  </Step>
+  <Step title="Enter your TOTP code">
+    You're automatically redirected to `/admin/2fa`. Open your authenticator app, find the entry for Bermudez Legal, and enter the current 6-digit code. The page accepts the code as soon as all 6 digits are entered.
+  </Step>
+  <Step title="Access the dashboard">
+    After a successful verification you're redirected to `/admin`.
+  </Step>
+</Steps>
+
+<Note>
+The login page sends you to `/admin/2fa` automatically when 2FA is active — you don't need to navigate there yourself.
+</Note>
+
+## Backup codes
+
+Backup codes let you sign in when you don't have access to your authenticator app — for example if you lose your phone. Each code can only be used once.
+
+If you run out of backup codes or have lost them, you'll need to deactivate and re-enable 2FA from `/admin/configuracion` to generate a new set.
+
+## Deactivate 2FA
+
+<Steps>
+  <Step title="Open the two-factor section">
+    Go to `/admin/configuracion` and scroll to **Verificación en 2 Pasos**. Click **Desactivar 2FA**.
+  </Step>
+  <Step title="Confirm your password">
+    Enter your current password and click **Desactivar 2FA**. 2FA is removed from your account immediately.
+  </Step>
+</Steps>
+
+<Note>
+Deactivating 2FA makes your account less secure. You can re-enable it at any time from the same settings page.
+</Note>

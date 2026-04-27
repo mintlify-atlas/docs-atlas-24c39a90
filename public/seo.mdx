@@ -1,0 +1,180 @@
+---
+title: "SEO: sitemap, Open Graph, metadata, and JSON-LD"
+description: "Reference for all SEO features in Bermudez Legal — dynamic sitemap, robots.txt, JSON-LD structured data, Open Graph tags, and per-page metadata setup."
+---
+
+Bermudez Legal Consulting ships a full set of SEO features out of the box. Every public page has its own title and meta description, Open Graph tags for social sharing, and structured JSON-LD data where applicable. A dynamic sitemap and a robots.txt file are generated automatically from the application code.
+
+## Dynamic sitemap
+
+The sitemap is generated at runtime by `src/app/sitemap.ts` and served at `/sitemap.xml`. It includes all static public pages plus one entry per published blog article.
+
+Static page priorities:
+
+| URL | Change frequency | Priority |
+|-----|-----------------|----------|
+| `/` | weekly | 1.0 |
+| `/services` | monthly | 0.9 |
+| `/about` | monthly | 0.8 |
+| `/pricing` | monthly | 0.8 |
+| `/contact` | monthly | 0.8 |
+| `/portfolio` | monthly | 0.7 |
+| `/blog` | weekly | 0.7 |
+| `/privacy` | yearly | 0.5 |
+| `/terms` | yearly | 0.5 |
+
+Blog article entries are dynamically appended — one per published post — with `changeFrequency: "monthly"`, `priority: 0.6`, and `lastModified` set to the article's `updatedAt` timestamp.
+
+```typescript
+// src/app/sitemap.ts
+const blogPages = blogPosts.map((post) => ({
+  url: `${baseUrl}/blog/${post.slug}`,
+  lastModified: post.updatedAt,
+  changeFrequency: 'monthly',
+  priority: 0.6,
+}))
+```
+
+The base URL used in all sitemap entries comes from `globalConfig.site.url` in `src/config/global.ts`.
+
+## robots.txt
+
+The robots file is generated at runtime by `src/app/robots.ts` and served at `/robots.txt`. It allows all crawlers on the public site and blocks access to the admin panel and API routes:
+
+```
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://bermudez-legal-consulting.vercel.app/sitemap.xml
+```
+
+The sitemap URL in the robots file is also derived from `globalConfig.site.url`.
+
+## JSON-LD structured data
+
+Structured data helpers live in `src/lib/schema.ts`. Each helper returns a plain object that pages inject as an inline `<script type="application/ld+json">` tag.
+
+### Services page — Service schema
+
+The services page emits one `Service` JSON-LD block per practice area:
+
+```json
+{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Propiedad Intelectual",
+  "description": "Registro y protección de marcas, patentes y derechos de autor en Guatemala.",
+  "provider": {
+    "@type": "Organization",
+    "name": "Bermudez Legal Consulting"
+  },
+  "areaServed": {
+    "@type": "Country",
+    "name": "Guatemala"
+  },
+  "serviceType": "Propiedad Intelectual"
+}
+```
+
+### Homepage — FAQPage schema
+
+The homepage FAQ section emits a `FAQPage` block using the items defined in `src/config/pages/home.ts`:
+
+```json
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "¿Cuánto cuesta una consulta?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "La consulta inicial tiene un costo de Q500..."
+      }
+    }
+  ]
+}
+```
+
+### Blog articles — Article schema
+
+Each article detail page at `/blog/[slug]` emits an `Article` block:
+
+```json
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Cómo registrar una marca en Guatemala",
+  "description": "Guía práctica sobre el proceso de registro de marcas...",
+  "image": "https://res.cloudinary.com/...",
+  "datePublished": "2024-03-15",
+  "dateModified": "2024-03-20T14:30:00.000Z",
+  "author": {
+    "@type": "Person",
+    "name": "Bermudez Legal Consulting"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Bermudez Legal Consulting",
+    "logo": { "@type": "ImageObject", "url": "/og-image_purple.png" }
+  }
+}
+```
+
+## Open Graph meta tags
+
+Every page uses the Next.js Metadata API to set Open Graph tags. Default values (site name, description, global OG image, Twitter handle) come from `src/config/global.ts`:
+
+```typescript
+export const globalConfig = {
+  site: {
+    name: 'Bermudez Legal Consulting',
+    description: 'Consultoría legal especializada en Guatemala. Protegemos sus intereses y acompañamos nuestro crecimiento empresarial.',
+    url: 'https://bermudez-legal-consulting.vercel.app',
+    ogImage: '/og-image_purple.png',
+  },
+  seo: {
+    keywords: ['consultoría legal', 'abogados Guatemala', 'derecho mercantil', 'propiedad intelectual', 'litigio'],
+    author: 'Bermudez Legal Consulting',
+    twitter: '@bermudezlegal',
+  },
+}
+```
+
+Pages override these defaults by exporting their own `metadata` object. This sets `og:title`, `og:description`, `og:image`, and `twitter:card` per page.
+
+## Dynamic OG image per blog article
+
+Blog articles generate a unique 1200×630 Open Graph image automatically. The file `src/app/(public)/blog/[slug]/opengraph-image.tsx` uses the Next.js `ImageResponse` API to render the article title and summary onto a dark gradient background with the firm name as a byline.
+
+This image is served at `/blog/[slug]/opengraph-image` and referenced automatically by Next.js in the page's `<meta property="og:image">` tag. No manual image creation is needed when publishing a new article.
+
+## Customizing site-wide metadata
+
+To update the site name, default description, URL, or social handles that appear across all pages, edit `src/config/global.ts`:
+
+```typescript
+export const globalConfig = {
+  site: {
+    name: 'Your Firm Name',
+    tagline: 'Your Firm Tagline',
+    description: 'Your site-wide meta description.',
+    url: 'https://your-production-domain.com',
+    ogImage: '/your-og-image.png',
+  },
+  seo: {
+    keywords: ['keyword one', 'keyword two'],
+    author: 'Your Firm Name',
+    twitter: '@yourhandle',
+  },
+}
+```
+
+After changing `globalConfig.site.url`, the sitemap and robots.txt will reflect the new domain on the next request — no additional changes are required.
+
+<Tip>
+Replace `/og-image_purple.png` in the `public/` directory with your own 1200×630 image to update the default Open Graph image shown when pages other than individual blog articles are shared on social media.
+</Tip>

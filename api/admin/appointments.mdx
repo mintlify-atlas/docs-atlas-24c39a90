@@ -1,0 +1,367 @@
+---
+title: 'Appointments API — scheduling endpoints'
+description: 'Create, update, and manage client appointments. Send confirmation emails via Brevo and download iCalendar files for any appointment on the schedule.'
+---
+
+The Appointments resource manages the scheduling calendar for Bermudez Legal. You can list all upcoming and past appointments, create new ones on behalf of clients, update any field including status, send confirmation emails, and download standard `.ics` files for calendar integration. All endpoints require an active admin session.
+
+<Note>
+  All endpoints require a valid session cookie: `better-auth.session-token`. Requests without a session return `401`. Insufficient permissions return `403`.
+</Note>
+
+---
+
+## List appointments
+
+```
+GET /api/admin/appointments
+```
+
+Returns all appointments sorted by date in descending order.
+
+### Response
+
+#### 200 — Success
+
+Returns an array of `Appointment` objects.
+
+<ResponseField name="[].id" type="string" required>
+  Unique identifier (CUID).
+</ResponseField>
+
+<ResponseField name="[].clientName" type="string" required>
+  Full name of the client.
+</ResponseField>
+
+<ResponseField name="[].clientEmail" type="string" required>
+  Email address of the client.
+</ResponseField>
+
+<ResponseField name="[].clientPhone" type="string">
+  Phone number of the client. `null` if not provided.
+</ResponseField>
+
+<ResponseField name="[].date" type="string" required>
+  Appointment date in `YYYY-MM-DD` format.
+</ResponseField>
+
+<ResponseField name="[].time" type="string" required>
+  Appointment time (e.g., `"10:00"`).
+</ResponseField>
+
+<ResponseField name="[].service" type="string" required>
+  Legal service requested by the client.
+</ResponseField>
+
+<ResponseField name="[].notes" type="string">
+  Internal notes. `null` if none.
+</ResponseField>
+
+<ResponseField name="[].status" type="string" required>
+  Current status. One of `pendiente`, `confirmada`, `cancelada`, or `completada`.
+</ResponseField>
+
+<ResponseField name="[].tags" type="string[]" required>
+  Tags applied to the appointment.
+</ResponseField>
+
+<ResponseField name="[].assignedTo" type="string">
+  ID of the assigned admin user. `null` if unassigned.
+</ResponseField>
+
+<ResponseField name="[].createdAt" type="string" required>
+  ISO 8601 datetime of creation.
+</ResponseField>
+
+<ResponseField name="[].updatedAt" type="string" required>
+  ISO 8601 datetime of the last update.
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Create an appointment
+
+```
+POST /api/admin/appointments
+```
+
+Creates a new appointment record. The new appointment defaults to `pendiente` status.
+
+### Request body
+
+<ParamField body="clientName" type="string" required>
+  Full name of the client. Minimum 2 characters.
+</ParamField>
+
+<ParamField body="clientEmail" type="string" required>
+  Client email address in valid email format.
+</ParamField>
+
+<ParamField body="clientPhone" type="string">
+  Client phone number. Optional.
+</ParamField>
+
+<ParamField body="date" type="string" required>
+  Appointment date formatted as `YYYY-MM-DD`.
+</ParamField>
+
+<ParamField body="time" type="string" required>
+  Appointment time (e.g., `"10:00"`).
+</ParamField>
+
+<ParamField body="service" type="string" required>
+  Legal service the client is requesting.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Internal notes about the appointment. Optional.
+</ParamField>
+
+### Response
+
+#### 201 — Created
+
+Returns the newly created `Appointment` object.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Missing required fields or validation failure. |
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Update an appointment
+
+```
+PUT /api/admin/appointments/{id}
+```
+
+Updates one or more fields on an existing appointment. All body fields are optional — only the fields you include are changed.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the appointment to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="clientName" type="string">
+  Updated client name.
+</ParamField>
+
+<ParamField body="clientEmail" type="string">
+  Updated client email address.
+</ParamField>
+
+<ParamField body="clientPhone" type="string">
+  Updated client phone number.
+</ParamField>
+
+<ParamField body="date" type="string">
+  Updated date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="time" type="string">
+  Updated appointment time.
+</ParamField>
+
+<ParamField body="service" type="string">
+  Updated service description.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Updated internal notes.
+</ParamField>
+
+<ParamField body="status" type="string">
+  Updated status. One of `pendiente`, `confirmada`, `cancelada`, or `completada`.
+</ParamField>
+
+<ParamField body="tags" type="string[]">
+  Replacement tag list for the appointment.
+</ParamField>
+
+<ParamField body="assignedTo" type="string">
+  ID of the admin user to assign. Pass `null` to unassign.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+Returns the updated `Appointment` object.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Delete an appointment
+
+```
+DELETE /api/admin/appointments/{id}
+```
+
+Permanently deletes an appointment.
+
+<Note>
+  Requires the `delete_appointments` permission. By default granted to `superadmin` and `admin` roles.
+</Note>
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the appointment to delete.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+```json
+{ "success": true }
+```
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `403` | Missing `delete_appointments` permission. |
+| `500` | Internal server error. |
+
+---
+
+## Send confirmation email
+
+```
+POST /api/admin/appointments/{id}/send-confirmation
+```
+
+Sends a confirmation email to the client via Brevo. If the appointment is currently `pendiente`, its status is automatically updated to `confirmada`.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the appointment to confirm.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+```json
+{ "success": true }
+```
+
+### Side effects
+
+- Sends a confirmation email to the client's email address via Brevo.
+- Changes the appointment status from `pendiente` to `confirmada` if applicable.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `404` | Appointment not found. |
+| `500` | Internal server error or email delivery failure. |
+
+---
+
+## Download ICS file
+
+```
+GET /api/admin/appointments/{id}/ics
+```
+
+Returns an iCalendar (`.ics`) file for the appointment, suitable for importing into any calendar application.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the appointment.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+Returns the calendar event as a `text/calendar` response. Save the file with a `.ics` extension to open it in a calendar app.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `404` | Appointment not found. |
+| `500` | Internal server error. |
+
+---
+
+## Examples
+
+<RequestExample>
+
+```bash Create appointment
+curl -b cookies.txt \
+  -X POST http://localhost:3000/api/admin/appointments \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientName": "Carlos Mendoza",
+    "clientEmail": "carlos@example.com",
+    "clientPhone": "+502 5555-9876",
+    "date": "2024-06-15",
+    "time": "10:00",
+    "service": "Derecho laboral",
+    "notes": "Primera consulta"
+  }'
+```
+
+```bash Send confirmation
+curl -b cookies.txt \
+  -X POST http://localhost:3000/api/admin/appointments/clx5678ghijkl/send-confirmation
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Create appointment — 201
+{
+  "id": "clx5678ghijkl",
+  "clientName": "Carlos Mendoza",
+  "clientEmail": "carlos@example.com",
+  "clientPhone": "+502 5555-9876",
+  "date": "2024-06-15",
+  "time": "10:00",
+  "service": "Derecho laboral",
+  "notes": "Primera consulta",
+  "status": "pendiente",
+  "tags": [],
+  "assignedTo": null,
+  "createdAt": "2024-05-12T09:00:00.000Z",
+  "updatedAt": "2024-05-12T09:00:00.000Z"
+}
+```
+
+```json Send confirmation — 200
+{ "success": true }
+```
+
+</ResponseExample>

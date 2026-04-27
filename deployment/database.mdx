@@ -1,0 +1,68 @@
+---
+title: "Database setup: Docker, Prisma migrations, seed"
+description: "How to run PostgreSQL locally with Docker Compose, manage schema migrations with Prisma, and connect to a production database for deployment."
+---
+
+Bermudez Legal Consulting uses PostgreSQL 16 as its database, managed through Prisma ORM. In local development the database runs in a Docker container. In production you connect to an external managed PostgreSQL service.
+
+## Local development
+
+The project ships with a `docker-compose.yml` that starts a PostgreSQL 16 container. Before running it for the first time, create the external Docker network the compose file expects:
+
+```bash
+docker network create devnet
+```
+
+You only need to run this once per machine. Once the network exists, use the following commands to manage the database container:
+
+| Command | Description |
+|---|---|
+| `pnpm db:up` | Start the PostgreSQL container in the background |
+| `pnpm db:down` | Stop the container |
+| `pnpm db:reset` | Destroy the data volume and recreate the container |
+
+<Warning>
+  `pnpm db:reset` runs `docker compose down -v`, which permanently deletes the `postgres_data` volume and all data in it. Use this only when you want a clean slate.
+</Warning>
+
+The container starts on port `5432`. The default `DATABASE_URL` in `.env.example` connects to it:
+
+```
+postgresql://postgres:postgres@localhost:5432/myapp_db
+```
+
+## Schema management with Prisma
+
+Once the database is running, use the following commands to keep your schema and client in sync:
+
+| Command | Description |
+|---|---|
+| `pnpm db:generate` | Regenerate the Prisma client from `prisma/schema.prisma` |
+| `pnpm db:migrate` | Create a new migration file and apply it (development) |
+| `pnpm db:push` | Push schema changes directly to the database without creating migration files |
+| `pnpm db:studio` | Open Prisma Studio in the browser to browse and edit data |
+| `pnpm db:seed` | Seed the database with an initial superadmin user |
+
+Run `pnpm db:generate` whenever you modify `prisma/schema.prisma` before restarting the dev server. In most cases you will use `pnpm db:migrate` during development — it both records the migration and applies it. Use `pnpm db:push` only for quick prototyping when you do not need a migration history.
+
+## Seed credentials
+
+Running `pnpm db:seed` inserts an initial user with the `superadmin` role:
+
+| Field | Value |
+|---|---|
+| Email | `admin@example.com` |
+| Password | `admin123` |
+| Role | `superadmin` |
+
+Change this password immediately after first login from **Settings → Configuration** (`/admin/configuracion`).
+
+## Production
+
+In production, set `DATABASE_URL` to the connection string from your managed PostgreSQL provider. Supported options:
+
+- [Neon](https://neon.tech) — serverless PostgreSQL with a free tier
+- [Supabase](https://supabase.com) — PostgreSQL with a web UI and storage add-ons
+- [Railway](https://railway.app) — simple provisioning with a free starter plan
+
+On every Vercel deploy, the `vercel-build` script runs `prisma migrate deploy` automatically, applying any pending migrations without manual intervention. See [Deploy on Vercel](/deployment/vercel) for the full deployment walkthrough.

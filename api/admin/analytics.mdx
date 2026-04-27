@@ -1,0 +1,425 @@
+---
+title: 'Analytics API — stats, reports, search'
+description: 'Access dashboard stats, conversion reports, aggregated client activity, global search, and Cloudinary image management from a single API group.'
+---
+
+The Analytics group provides all data-aggregation and search endpoints for the Bermudez Legal admin panel. You can retrieve real-time dashboard counters, pull detailed conversion and activity reports for configurable time periods, browse an aggregated client list, run a global search across messages, appointments, and blog posts, and manage images stored in Cloudinary. All endpoints require an active admin session.
+
+<Note>
+  All endpoints require a valid session cookie: `better-auth.session-token`. Requests without a session return `401`. The reports endpoint additionally requires the `view_reports` permission.
+</Note>
+
+---
+
+## Dashboard stats
+
+```
+GET /api/admin/stats
+```
+
+Returns high-level counters used to populate the admin dashboard overview.
+
+### Response
+
+#### 200 — Success
+
+<ResponseField name="newMessages" type="number" required>
+  Count of messages with `status: "new"`.
+</ResponseField>
+
+<ResponseField name="pendingAppointments" type="number" required>
+  Count of appointments with `status: "pendiente"`.
+</ResponseField>
+
+<ResponseField name="newSinceLastVisit" type="number" required>
+  Count of new messages received since the authenticated user's last dashboard visit.
+</ResponseField>
+
+<ResponseField name="messages" type="object" required>
+  Aggregate message counters.
+
+  <Expandable title="properties">
+    <ResponseField name="total" type="number" required>
+      Total number of messages in the inbox.
+    </ResponseField>
+    <ResponseField name="new" type="number" required>
+      Number of messages with `status: "new"`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="appointments" type="object" required>
+  Aggregate appointment counters.
+
+  <Expandable title="properties">
+    <ResponseField name="total" type="number" required>
+      Total number of appointments.
+    </ResponseField>
+    <ResponseField name="pending" type="number" required>
+      Number of appointments with `status: "pendiente"`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="posts" type="object" required>
+  Aggregate blog post counters.
+
+  <Expandable title="properties">
+    <ResponseField name="total" type="number" required>
+      Total number of blog posts.
+    </ResponseField>
+    <ResponseField name="published" type="number" required>
+      Number of posts with `published: true`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Conversion and activity report
+
+```
+GET /api/admin/reports
+```
+
+Returns a conversion funnel and activity breakdown for a selected time period.
+
+<Note>
+  Requires the `view_reports` permission. Granted by default to `superadmin` and `admin` roles.
+</Note>
+
+### Query parameters
+
+<ParamField query="period" type="string" default="30d">
+  Time window for the report. One of `30d`, `90d`, `180d`, or `all`.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+<ResponseField name="period" type="string" required>
+  The period used for the report (e.g., `"30d"`).
+</ResponseField>
+
+<ResponseField name="conversion" type="object" required>
+  Contact-to-appointment conversion statistics.
+
+  <Expandable title="properties">
+    <ResponseField name="totalSenders" type="number" required>
+      Total unique email addresses that sent a contact message during the period.
+    </ResponseField>
+    <ResponseField name="converted" type="number" required>
+      Number of senders who also booked an appointment during the same period.
+    </ResponseField>
+    <ResponseField name="rate" type="number" required>
+      Conversion rate as a percentage (0–100).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="topServices" type="object[]" required>
+  Most-requested services, sorted by count descending.
+
+  <Expandable title="properties">
+    <ResponseField name="service" type="string" required>
+      Service name.
+    </ResponseField>
+    <ResponseField name="count" type="number" required>
+      Number of appointments for this service.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="activityByHour" type="object[]" required>
+  Appointment and message activity distributed by hour of day (0–23).
+
+  <Expandable title="properties">
+    <ResponseField name="hour" type="number" required>
+      Hour of day (0–23).
+    </ResponseField>
+    <ResponseField name="count" type="number" required>
+      Number of events during this hour.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="activityByDay" type="object[]" required>
+  Activity distributed by day of week.
+
+  <Expandable title="properties">
+    <ResponseField name="day" type="string" required>
+      Day identifier (e.g., `"Mon"`).
+    </ResponseField>
+    <ResponseField name="label" type="string" required>
+      Localized day label.
+    </ResponseField>
+    <ResponseField name="count" type="number" required>
+      Event count for this day.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="avgResponseTime" type="number">
+  Average time in hours between message receipt and first reply. `null` if no replies have been sent in the period.
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `403` | Missing `view_reports` permission. |
+| `500` | Internal server error. |
+
+---
+
+## Aggregated client list
+
+```
+GET /api/admin/clients
+```
+
+Returns a deduplicated list of clients derived from messages and appointments, with activity counts for each.
+
+### Response
+
+#### 200 — Success
+
+Returns an array of client summary objects.
+
+<ResponseField name="[].email" type="string" required>
+  Client email address (the deduplication key).
+</ResponseField>
+
+<ResponseField name="[].name" type="string" required>
+  Client name from the most recent record.
+</ResponseField>
+
+<ResponseField name="[].messageCount" type="number" required>
+  Total number of contact messages from this client.
+</ResponseField>
+
+<ResponseField name="[].appointmentCount" type="number" required>
+  Total number of appointments booked by this client.
+</ResponseField>
+
+<ResponseField name="[].lastActivity" type="string" required>
+  ISO 8601 datetime of the most recent message or appointment.
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Global search
+
+```
+GET /api/admin/search
+```
+
+Searches across messages, appointments, and blog posts simultaneously and returns a unified result list.
+
+### Query parameters
+
+<ParamField query="q" type="string" required>
+  Search query string. Minimum 2 characters.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+<ResponseField name="results" type="object[]" required>
+  Matching records from all three resource types.
+
+  <Expandable title="properties">
+    <ResponseField name="type" type="string" required>
+      Resource type: `message`, `appointment`, or `post`.
+    </ResponseField>
+    <ResponseField name="id" type="string" required>
+      Record ID.
+    </ResponseField>
+    <ResponseField name="title" type="string" required>
+      Primary display text for the result (e.g., subject, client name, or post title).
+    </ResponseField>
+    <ResponseField name="subtitle" type="string" required>
+      Secondary display text (e.g., email or summary).
+    </ResponseField>
+    <ResponseField name="status" type="string" required>
+      Current status of the record.
+    </ResponseField>
+    <ResponseField name="url" type="string" required>
+      Admin panel URL to navigate directly to the record.
+    </ResponseField>
+    <ResponseField name="createdAt" type="string" required>
+      ISO 8601 creation datetime.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="total" type="number" required>
+  Total number of results returned.
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## List Cloudinary images
+
+```
+GET /api/admin/images
+```
+
+Returns the list of images currently stored in the project's Cloudinary account.
+
+### Response
+
+#### 200 — Success
+
+<ResponseField name="images" type="object[]" required>
+  Array of image metadata objects.
+
+  <Expandable title="properties">
+    <ResponseField name="url" type="string" required>
+      Public delivery URL for the image.
+    </ResponseField>
+    <ResponseField name="public_id" type="string" required>
+      Cloudinary public ID used to reference or delete the image.
+    </ResponseField>
+    <ResponseField name="created_at" type="string" required>
+      ISO 8601 upload datetime.
+    </ResponseField>
+    <ResponseField name="width" type="number" required>
+      Image width in pixels.
+    </ResponseField>
+    <ResponseField name="height" type="number" required>
+      Image height in pixels.
+    </ResponseField>
+    <ResponseField name="format" type="string" required>
+      File format (e.g., `"jpg"`, `"png"`, `"webp"`).
+    </ResponseField>
+    <ResponseField name="bytes" type="number" required>
+      File size in bytes.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Upload image to Cloudinary
+
+```
+POST /api/upload/cloudinary
+```
+
+Uploads an image file to Cloudinary and returns the delivery URL and public ID.
+
+### Request body
+
+Send the request as `multipart/form-data`.
+
+<ParamField body="file" type="file" required>
+  Image file to upload. Accepted formats: JPEG, PNG, GIF, WebP. Maximum size: 10 MB.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+<ResponseField name="url" type="string" required>
+  Public Cloudinary delivery URL for the uploaded image.
+</ResponseField>
+
+<ResponseField name="public_id" type="string" required>
+  Cloudinary public ID for the uploaded asset.
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Invalid file type or file exceeds 10 MB. |
+| `401` | No active session. |
+| `500` | Internal server error or Cloudinary upload failure. |
+
+---
+
+## Examples
+
+<RequestExample>
+
+```bash Dashboard stats
+curl -b cookies.txt \
+  http://localhost:3000/api/admin/stats
+```
+
+```bash Global search
+curl -b cookies.txt \
+  "http://localhost:3000/api/admin/search?q=herencia"
+```
+
+```bash Upload image
+curl -b cookies.txt \
+  -X POST http://localhost:3000/api/upload/cloudinary \
+  -F "file=@/path/to/image.jpg"
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Dashboard stats — 200
+{
+  "newMessages": 3,
+  "pendingAppointments": 5,
+  "newSinceLastVisit": 2,
+  "messages": { "total": 48, "new": 3 },
+  "appointments": { "total": 22, "pending": 5 },
+  "posts": { "total": 15, "published": 12 }
+}
+```
+
+```json Global search — 200
+{
+  "results": [
+    {
+      "type": "message",
+      "id": "clx1234abcdef",
+      "title": "Consulta sobre herencia",
+      "subtitle": "ana@example.com",
+      "status": "new",
+      "url": "/admin/mensajes/clx1234abcdef",
+      "createdAt": "2024-05-10T14:30:00.000Z"
+    }
+  ],
+  "total": 1
+}
+```
+
+</ResponseExample>

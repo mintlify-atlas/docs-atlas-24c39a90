@@ -1,0 +1,102 @@
+---
+title: "Public blog: listing, articles, and tag filtering"
+description: "How the Bermudez Legal blog works — listing page, tag filters, article detail, BlockNote rendering, scheduled publishing, and per-article Open Graph images."
+---
+
+The public blog gives the firm a channel to publish legal articles for clients and prospects. It consists of two routes: a listing page at `/blog` that shows all published articles with interactive tag filtering, and an article detail page at `/blog/[slug]` that renders the full content with a table of contents, read time, and related posts.
+
+## URL structure
+
+| Route | Description |
+|-------|-------------|
+| `/blog` | Article listing page. Supports `?tag=` query parameter to filter by tag. |
+| `/blog/[slug]` | Individual article. Returns 404 if the article is unpublished or its `publishedAt` date is in the future. |
+
+## Listing page
+
+The listing page at `/blog` fetches all articles where `published` is `true` and the `publishedAt` date is either `null` or in the past. Results are ordered by creation date, newest first.
+
+When a visitor clicks a tag badge, the page reloads with `?tag=<tagname>` appended to the URL. The server uses that query parameter to filter results. The active tag is highlighted in the tag list so visitors can see which filter is applied.
+
+```
+/blog              → all published articles
+/blog?tag=contratos → only articles tagged "contratos"
+```
+
+## Article detail page
+
+Each article is accessible at `/blog/<slug>`. The page includes:
+
+- **Title and summary** in a full-width header section
+- **Read time** — calculated from the word count of the article content (configurable via `blogConfig.showReadTime`)
+- **Tags** — each tag links back to `/blog?tag=<name>` to filter the listing
+- **Table of contents** — a sidebar TOC built from `##` and `###` headings in the content (configurable via `blogConfig.showToc`)
+- **Cover image** — displayed below the header if the article has one
+- **Article body** — rendered from BlockNote's stored content format
+- **Related posts** — up to 3 articles sharing the most tags with the current article (configurable via `blogConfig.showRelatedPosts` and `blogConfig.relatedPostsCount`)
+- **Share button** — opens the native Web Share API, or falls back to a copy-link button on unsupported browsers
+
+## Content rendering
+
+Article content is stored in BlockNote's output format. The detail page parses and renders this into semantic HTML. Supported block types include paragraphs, `##` and `###` headings, unordered lists, and inline bold (`**text**`). Images embedded in the content are served from Cloudinary.
+
+## BlogPost data shape
+
+The key fields on a blog post that affect public display:
+
+```typescript
+{
+  slug: string          // URL-safe identifier, used in /blog/[slug]
+  title: string         // Article headline
+  summary: string       // Short excerpt shown on listing cards and in OG meta
+  content: string       // Full article body (BlockNote format or Markdown-like HTML)
+  image: string | null  // Cover image URL (Cloudinary CDN)
+  date: string          // Display date shown to readers
+  tags: string[]        // Array of tag strings for filtering
+  published: boolean    // Must be true for the article to be publicly visible
+  publishedAt: Date | null  // Optional scheduled publish date
+  createdAt: Date       // Used for default sort order
+  updatedAt: Date       // Used in sitemap lastModified
+}
+```
+
+## Published and scheduled publishing
+
+An article is visible on the public site only when **both** of the following are true:
+
+1. `published` is `true`
+2. `publishedAt` is either `null` **or** a date that is in the past relative to the current server time
+
+This means you can draft an article in the admin panel, set `published = true`, and set a future `publishedAt` date. The article will not appear on the public site until that date and time passes. The server evaluates this on every request — no rebuild or cache invalidation is needed.
+
+<Tip>
+To publish immediately, set `published = true` and leave `publishedAt` empty. To schedule, set a future `publishedAt` date at the same time as enabling `published`.
+</Tip>
+
+## Tags and tag filtering
+
+Tags are free-form strings stored as an array on each blog post. Any string is a valid tag. The listing page aggregates tags from all published articles and displays them as clickable filter badges.
+
+To add tags to an article, open it in the admin blog editor and enter tags in the tags field. Tags are deduplicated and sorted alphabetically in the filter UI.
+
+## Feature flags
+
+The `src/config/pages/blog.ts` file controls optional features on the blog:
+
+```typescript
+export const blogConfig = {
+  showReadTime: true,       // Show estimated read time on article pages
+  showRelatedPosts: true,   // Show related posts section at the bottom
+  showToc: true,            // Show table of contents sidebar
+  showSearch: true,         // (reserved for future search UI)
+  relatedPostsCount: 3,     // How many related posts to show
+}
+```
+
+Set any flag to `false` to disable that feature across all article pages without modifying components.
+
+## Open Graph image per article
+
+Each article at `/blog/[slug]` generates a unique Open Graph image at 1200×630 pixels. The image is produced by `src/app/(public)/blog/[slug]/opengraph-image.tsx` using the Next.js `ImageResponse` API. It displays the article title and summary on a dark gradient background branded with the firm's name.
+
+Social platforms (WhatsApp, Twitter/X, LinkedIn, Slack) use this image when the article URL is shared. No manual image generation is required — the image is produced automatically from the article's stored title and summary.

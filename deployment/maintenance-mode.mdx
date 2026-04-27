@@ -1,0 +1,65 @@
+---
+title: "Maintenance mode: take the public website offline"
+description: "How to enable and disable maintenance mode via the API, what it does to public visitors, and how the middleware enforces it on every request."
+---
+
+Maintenance mode lets you take the public-facing site offline for visitors while keeping admin access fully functional. It is controlled through the API — there is no toggle in the admin UI. This is an infrastructure operation intended for developers.
+
+<Note>
+  There is no maintenance mode toggle in the admin panel. Activating and deactivating it requires direct API calls with an active admin session cookie, as described below.
+</Note>
+
+## What maintenance mode does
+
+When maintenance mode is active, the middleware at `src/middleware.ts` checks for a `maintenance_mode=true` cookie on every incoming public request. Visitors without an active admin session receive an HTTP `503 Service Unavailable` response:
+
+```json
+{ "error": "Sitio en mantenimiento. Por favor intente más tarde." }
+```
+
+Admins who already have an active session cookie are not affected and can continue using the site normally.
+
+## Required permission
+
+The endpoint requires the `maintenance_mode` permission. Only the `superadmin` role has this permission by default. Calls from users without it will be rejected.
+
+## Activate maintenance mode
+
+Send a `POST` request to `/api/admin/maintenance` with your admin session cookie:
+
+```bash
+curl -X POST http://localhost:3000/api/admin/maintenance \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true}' \
+  --cookie "better-auth.session-token=<token>"
+```
+
+Replace `<token>` with the value of your `better-auth.session-token` cookie. You can copy it from your browser's DevTools after logging in to the admin panel.
+
+## Check current status
+
+Send a `GET` request to the same endpoint:
+
+```bash
+curl http://localhost:3000/api/admin/maintenance \
+  --cookie "better-auth.session-token=<token>"
+```
+
+The response body includes the current state:
+
+```json
+{ "enabled": true }
+```
+
+## Deactivate maintenance mode
+
+Send the same `POST` request with `"enabled": false`:
+
+```bash
+curl -X POST http://localhost:3000/api/admin/maintenance \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": false}' \
+  --cookie "better-auth.session-token=<token>"
+```
+
+The setting is stored in the `SiteSettings` table under the key `maintenance_mode`. The middleware reads the `maintenance_mode` cookie on every request — if it equals `true` and the request has no valid session, the middleware returns `503` without hitting the application.

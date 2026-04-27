@@ -1,0 +1,105 @@
+---
+title: "Public website: pages, config, and SEO features"
+description: "Guide to all public-facing pages in Bermudez Legal Consulting, the TypeScript config system for editing content, and built-in SEO capabilities."
+---
+
+The public website is the client-facing side of Bermudez Legal Consulting. It presents the firm's services, blog, team, pricing, and contact information to prospective clients. Every page is statically configured through TypeScript files in `src/config/` — meaning you can change text, contact details, or section content without modifying any React component.
+
+## Public pages
+
+<CardGroup cols={2}>
+  <Card title="Homepage" icon="house">
+    Displays a hero section, firm statistics, the work process, a service preview, the three most recent blog articles, an FAQ section, and a call-to-action to contact the firm. Route: `/`
+  </Card>
+  <Card title="Services" icon="scale-balanced">
+    Full description of the firm's legal practice areas, each with its own JSON-LD structured data block for search engine visibility. Route: `/services`
+  </Card>
+  <Card title="Blog" icon="book-open" href="/public/blog">
+    Article listing page with tag filtering. Only published and scheduled articles that have passed their `publishedAt` date are shown. Route: `/blog`
+  </Card>
+  <Card title="Blog article" icon="file-lines" href="/public/blog">
+    Individual article page with rich-text content, table of contents, read-time estimate, related posts, and a share button. Each article gets its own Open Graph image. Route: `/blog/[slug]`
+  </Card>
+  <Card title="Contact" icon="envelope" href="/public/contact-form">
+    Contact form with client-side and server-side validation, plus the firm's address, phone, email, and embedded map. Route: `/contact`
+  </Card>
+  <Card title="About" icon="users">
+    The firm's history, mission, vision, values, and team members. Route: `/about`
+  </Card>
+  <Card title="Portfolio" icon="briefcase">
+    Featured cases and projects the firm has handled. Route: `/portfolio`
+  </Card>
+  <Card title="Pricing" icon="tag">
+    Service plans and fee information. Route: `/pricing`
+  </Card>
+  <Card title="Privacy policy" icon="shield">
+    Privacy policy page, statically configured in `src/config/pages/privacy.ts`. Route: `/privacy`
+  </Card>
+  <Card title="Terms" icon="file-contract">
+    Terms and conditions page, statically configured in `src/config/pages/terms.ts`. Route: `/terms`
+  </Card>
+</CardGroup>
+
+## The src/config/ system
+
+All public page content — headings, body copy, section visibility, contact details, social links, and theme colors — is defined in TypeScript files under `src/config/`. Components read from these config objects at build time and at request time. You never need to open a component file to update content.
+
+The config tree looks like this:
+
+```
+src/config/
+├── index.ts          # Central re-export of all configs
+├── global.ts         # Site name, URL, contact info, social links, SEO defaults, theme
+├── pages/
+│   ├── home.ts       # Hero, stats, process steps, FAQ items, CTA
+│   ├── services.ts   # Practice area list with titles and descriptions
+│   ├── blog.ts       # Blog feature flags (read time, TOC, related posts)
+│   ├── contact.ts    # Form labels, success/error messages
+│   ├── about.ts      # Team members, values, mission statement
+│   ├── pricing.ts    # Plans and pricing tiers
+│   ├── portfolio.ts  # Featured cases
+│   ├── privacy.ts    # Privacy policy sections
+│   └── terms.ts      # Terms sections
+└── shared/
+    ├── header.ts     # Navigation links
+    └── footer.ts     # Footer columns and links
+```
+
+Each config file exports a typed constant. For example, to update the homepage hero title, edit `src/config/pages/home.ts`:
+
+```typescript
+export const homeConfig = {
+  hero: {
+    enabled: true,
+    title: 'Consultoría Legal de Confianza en Guatemala',
+    subtitle: 'Protegemos sus intereses legales con experiencia, profesionalismo y dedicación.',
+    image: 'https://res.cloudinary.com/...', // hero image URL
+    imageAlt: 'Foto de la oficina',
+    ctaPrimary: { label: 'Agendar Consulta', href: '/contact' },
+    ctaSecondary: { label: 'Nuestros Servicios', href: '/services' },
+  },
+  // stats, process, faq, clientLogos, cta sections follow the same pattern
+}
+```
+
+All configs are re-exported from `src/config/index.ts`, so any component can import what it needs with a single import:
+
+```typescript
+import { homeConfig, globalConfig, servicesConfig } from '@/config'
+```
+
+<Note>
+Each section in `homeConfig` has an `enabled` boolean. Set it to `false` to hide that section entirely without removing any code.
+</Note>
+
+## SEO features
+
+Every public page includes full SEO support out of the box:
+
+- **Dynamic sitemap** at `/sitemap.xml` — includes all static pages with priorities and change frequencies, plus one entry per published blog article.
+- **robots.txt** at `/robots.txt` — allows all public pages; blocks `/admin/` and `/api/`.
+- **JSON-LD structured data** — the services page emits `Service` schema per practice area; the homepage FAQ emits `FAQPage` schema; article pages emit `Article` schema.
+- **Open Graph meta tags** — configured per page through the Next.js Metadata API using values from `src/config/global.ts`.
+- **Dynamic OG image** — each blog article at `/blog/[slug]` generates a unique 1200×630 Open Graph image at build/request time using Next.js `ImageResponse`.
+
+See [SEO](/public/seo) for a complete reference.

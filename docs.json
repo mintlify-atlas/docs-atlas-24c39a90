@@ -1,126 +1,104 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "Bermudez Legal Consulting",
+  "theme": "almond",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#6f28ad",
+    "light": "#b48cd4"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/d4355e1e-d7f0-442a-a8e3-72abb6fb0796.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/javierhrzgt/bermudez-legal"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/javierhrzgt/bermudez-legal"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "environment-variables"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Public Website",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "public/overview",
+              "public/blog",
+              "public/contact-form",
+              "public/seo"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Admin Panel",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/components",
-              "essentials/reusable-snippets"
+              "admin/overview",
+              "admin/dashboard",
+              "admin/messages",
+              "admin/appointments",
+              "admin/blog-management",
+              "admin/users-permissions"
             ]
           },
           {
-            "group": "Agent ready",
+            "group": "Authentication",
             "pages": [
-              "agent-ready/prompt",
-              "agent-ready/visibility",
-              "agent-ready/contextual",
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "auth/overview",
+              "auth/two-factor",
+              "auth/password-recovery"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/vercel",
+              "deployment/database",
+              "deployment/maintenance-mode"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Overview",
             "pages": [
-              "api-reference/introduction"
+              "api/overview",
+              "api/authentication"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Public Endpoints",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/public/contact",
+              "api/public/guatemala"
+            ]
+          },
+          {
+            "group": "Admin Endpoints",
+            "pages": [
+              "api/admin/messages",
+              "api/admin/appointments",
+              "api/admin/blog",
+              "api/admin/users",
+              "api/admin/analytics",
+              "api/admin/system"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

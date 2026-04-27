@@ -1,0 +1,102 @@
+---
+title: 'Bermudez Legal REST API: overview and reference'
+description: 'Complete reference for the Bermudez Legal REST API, covering public endpoints, admin resources, authentication, error handling, and rate limits.'
+---
+
+The Bermudez Legal API is a JSON-based REST API that powers both the public website and the administrative panel. Public endpoints are open to any client; admin endpoints require an active session issued by Better Auth. This reference covers every resource group, the error format, and the HTTP status codes you will encounter.
+
+## Base URLs
+
+| Environment | Base URL |
+|---|---|
+| Development | `http://localhost:3000` |
+| Production | `https://{domain}` |
+
+## API structure
+
+All API routes follow one of two path prefixes:
+
+- **`/api/v1/`** — public endpoints accessible without authentication
+- **`/api/admin/`** — admin endpoints that require a valid session cookie
+
+Authentication routes live under `/api/auth/` and are managed entirely by the Better Auth SDK.
+
+## Authentication
+
+Admin endpoints are protected by a session cookie named `better-auth.session-token`. You obtain the cookie by signing in via `/api/auth/sign-in/email`. Once set, the browser sends the cookie automatically with every subsequent request.
+
+For details on how to authenticate and pass credentials in curl or server-to-server requests, see [Authentication](/api/authentication).
+
+## Rate limiting
+
+`POST /api/v1/contact` is rate-limited to **5 requests per 60 seconds per IP address**. Requests that exceed this limit receive a `429` response with a `Retry-After` header indicating how many seconds to wait.
+
+## Error format
+
+All error responses use the same JSON structure:
+
+```json
+{
+  "error": "A human-readable message describing the problem",
+  "details": {}
+}
+```
+
+The `details` field is optional and may contain validation errors or additional context.
+
+## HTTP status codes
+
+| Code | Meaning |
+|---|---|
+| `200` | Request succeeded |
+| `201` | Resource created successfully |
+| `400` | Invalid request body or parameters |
+| `401` | No valid session — authentication required |
+| `403` | Authenticated but lacking the required permission |
+| `404` | Resource not found |
+| `409` | Conflict — e.g. duplicate slug on a blog post |
+| `429` | Rate limit exceeded |
+| `500` | Internal server error |
+
+## Resource groups
+
+### Public
+
+Open endpoints — no session required.
+
+| Resource | Description |
+|---|---|
+| Contact form | Accepts messages from the public website contact form (`POST /api/v1/contact`) |
+| Guatemala geo data | Returns the complete list of Guatemalan departments and municipalities (`GET /api/v1/guatemala`) |
+
+### Auth
+
+Session management handled by the Better Auth SDK at `/api/auth/{path}`. Covers sign-in, sign-out, password reset, and TOTP two-factor verification. You do not interact with these routes directly beyond signing in.
+
+### Admin — Messages
+
+Inbox for contact messages submitted through the public form. Supports listing, updating status, replying via email (Brevo), and deletion.
+
+### Admin — Appointments
+
+Calendar and scheduling management. Create, update, and delete appointments; send confirmation emails to clients; download ICS calendar files.
+
+### Admin — Blog
+
+Content management for blog articles. Create, update, publish, duplicate, and delete posts. Slugs are auto-generated from titles if not provided.
+
+### Admin — Users
+
+User and role management for the admin panel. Manage roles (`superadmin`, `admin`, `staff`, `editor`), granular permissions, and email signatures. Changing a user's role or permissions invalidates all their active sessions.
+
+### Admin — Analytics
+
+Dashboard statistics, conversion and activity reports, an aggregated client list, and global search across messages, appointments, and blog posts.
+
+### Admin — Files
+
+Cloudinary image management for the blog and admin panel. Upload and list images stored in Cloudinary, or upload images to local server storage.
+
+### Admin — System
+
+Maintenance mode control and the immutable audit log. When maintenance mode is active, the public site returns `503` to unauthenticated visitors. The audit log records every `created`, `updated`, `deleted`, `replied`, and `status_changed` action across all entities.

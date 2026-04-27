@@ -1,0 +1,102 @@
+---
+title: "Appointments: scheduling, calendar view, and ICS"
+description: "Create and track client appointments from a list or calendar view — send email confirmations, export ICS files, and block unavailable dates."
+---
+
+The appointments section at `/admin/citas` is the full scheduling system for client meetings. You can create appointments directly from the panel or manage ones booked through the website, track their status through the full lifecycle, send confirmation emails to clients, and export appointments to calendar applications.
+
+## Appointment fields
+
+Each appointment record stores the following information:
+
+| Field | Description |
+|-------|-------------|
+| `clientName` | Full name of the client |
+| `clientEmail` | Email address for confirmations and contact |
+| `clientPhone` | Optional phone number |
+| `date` | Scheduled date |
+| `time` | Scheduled time (24-hour format) |
+| `service` | The legal service type requested |
+| `status` | Current status in the workflow |
+| `notes` | Optional internal notes about the appointment |
+
+## Status workflow
+
+Appointments move through four statuses:
+
+```
+pendiente → confirmada
+         → cancelada
+         → completada
+```
+
+| Status | Meaning |
+|--------|---------|
+| `pendiente` | Default status for new appointments — awaiting confirmation |
+| `confirmada` | Confirmed and scheduled |
+| `cancelada` | Cancelled by the client or the firm |
+| `completada` | The appointment took place |
+
+New appointments always start as `pendiente`. You update the status using the dropdown inside the edit modal.
+
+## List view and calendar view
+
+The page offers two views toggled by the list/calendar icons in the toolbar:
+
+- **List view** — a sortable table showing all appointments with columns for client, date, time, service, and status. Supports filtering by search term, status, and date range.
+- **Calendar view** — a visual monthly calendar built with `react-big-calendar`. Click any appointment on the calendar to open its edit modal.
+
+Both views share the same filter controls. Use the **Export CSV** button to download the current filtered set.
+
+## Creating and editing appointments
+
+<Steps>
+  <Step title="Open the appointment form">
+    Click **Nueva Cita** to create a new appointment, or click the edit icon on any row in the list (or click an appointment in the calendar) to edit an existing one.
+  </Step>
+  <Step title="Fill in client details">
+    Enter the client's name, email, and optional phone number.
+  </Step>
+  <Step title="Set date, time, and service">
+    Choose the date and time, then select the service from the dropdown. Available services are Derecho Inmobiliario, Propiedad Intelectual, Litigios Comerciales, Derecho Laboral, and Consulta General.
+  </Step>
+  <Step title="Add optional notes">
+    Use the notes field for any internal context — preparation needed, referral source, or special requirements.
+  </Step>
+  <Step title="Save">
+    Click **Guardar**. The appointment appears immediately in both list and calendar views.
+  </Step>
+</Steps>
+
+## Sending email confirmations
+
+For existing appointments, the edit modal includes an **Enviar Confirmación** button. Clicking it sends a confirmation email to the client's address via the Brevo API:
+
+```http
+POST /api/admin/appointments/{id}/send-confirmation
+```
+
+The email includes the appointment date, time, and service. Use this after changing a `pendiente` appointment to `confirmada` to notify the client.
+
+## Exporting to calendar applications
+
+From the edit modal of any existing appointment, two export options are available:
+
+- **Google Calendar** — opens a pre-filled Google Calendar event creation URL in a new tab
+- **Descargar .ics** — downloads a standard `.ics` file that can be imported into any calendar application (Apple Calendar, Outlook, etc.)
+
+Both use the `ics.ts` library which generates a valid iCalendar event from the appointment data.
+
+## Blocking dates
+
+If the firm is unavailable on certain dates — holidays, firm events, or office closures — you can block them at `/admin/bloqueos`. Blocked dates are excluded from the public-facing appointment availability, preventing clients from booking those days.
+
+From the appointments page, click **Bloqueos** in the top right to navigate directly to the blocked dates manager.
+
+<Note>
+Blocking a date does not affect appointments already scheduled on that date. It only prevents new bookings from being created for that day through the public form.
+</Note>
+
+## Deleting appointments
+
+Click the trash icon on any appointment row to permanently delete it. Deletion requires the `delete_appointments` permission. See [Users & permissions](/admin/users-permissions) for the full permissions reference.

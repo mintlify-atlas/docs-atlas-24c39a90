@@ -1,0 +1,82 @@
+---
+title: "Deploy Bermudez Legal Consulting to Vercel"
+description: "Step-by-step guide to deploying Bermudez Legal Consulting on Vercel with an external PostgreSQL database and all required environment variables."
+---
+
+Vercel is the recommended platform for deploying Bermudez Legal Consulting. It provides native Next.js support and runs the `vercel-build` script automatically, which handles Prisma migrations and the production build without any extra configuration on your part.
+
+<Steps>
+  <Step title="Push the repository to GitHub">
+    Make sure your local repository is pushed to a GitHub account or organization. Vercel connects directly to GitHub to pull your code on each deploy.
+  </Step>
+
+  <Step title="Import the project in Vercel">
+    Open the [Vercel dashboard](https://vercel.com/new), click **Add New → Project**, and select your repository. Vercel will detect Next.js automatically — you do not need to change the framework preset or build command.
+  </Step>
+
+  <Step title="Provision an external PostgreSQL database">
+    The application requires an external PostgreSQL 16 database. The local Docker container is for development only and cannot be reached from Vercel. Choose one of the following managed providers:
+
+    - [Neon](https://neon.tech) — serverless PostgreSQL with a generous free tier
+    - [Supabase](https://supabase.com) — PostgreSQL with a built-in web UI
+    - [Railway](https://railway.app) — simple provisioning with a free starter plan
+
+    After creating the database, copy the connection string — you will need it in the next step.
+  </Step>
+
+  <Step title="Set environment variables">
+    In your Vercel project, go to **Settings → Environment Variables** and add every variable from the table below. All variables are required unless marked optional.
+
+    | Variable | Description |
+    |---|---|
+    | `DATABASE_URL` | PostgreSQL connection string from your external provider |
+    | `BETTER_AUTH_SECRET` | Secret key for signing sessions. Generate with `openssl rand -base64 32` |
+    | `BETTER_AUTH_URL` | Your production Vercel URL (e.g. `https://my-project.vercel.app`) |
+    | `CLOUDINARY_CLOUD_NAME` | Cloud name from your Cloudinary account |
+    | `CLOUDINARY_API_KEY` | Cloudinary API key (server-side only) |
+    | `CLOUDINARY_API_SECRET` | Cloudinary API secret (server-side only) |
+    | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloud name exposed to the browser for `next-cloudinary` components |
+    | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Unsigned upload preset for client-side image uploads |
+    | `CLOUDINARY_FOLDER` | Folder name in Cloudinary where project images are stored |
+    | `BREVO_API_KEY` | API key from your Brevo account |
+    | `BREVO_SENDER_EMAIL` | Verified sender address for outgoing emails |
+    | `BREVO_SENDER_NAME` | Display name shown in email clients |
+    | `ADMIN_EMAIL` | Email address that receives contact form notifications (optional) |
+
+    <Note>
+      `DATABASE_URL` must point to your external PostgreSQL provider — not to `localhost`. Vercel functions cannot reach a local Docker container.
+    </Note>
+  </Step>
+
+  <Step title="Run the initial database migration">
+    Before your first deploy, run the migration against your production database from your local machine so the schema is applied:
+
+    ```bash
+    pnpm db:migrate
+    ```
+
+    This creates all tables. On every subsequent deploy, Vercel runs `prisma migrate deploy` automatically as part of the `vercel-build` script — you do not need to run migrations manually again.
+
+    <Tip>
+      You can also run `pnpm db:seed` against the production database to create the initial superadmin user before the first deploy. Make sure your local `DATABASE_URL` points to the production database when you do this.
+    </Tip>
+  </Step>
+
+  <Step title="Deploy">
+    Click **Deploy** in the Vercel dashboard. Vercel runs the `vercel-build` script defined in `package.json`:
+
+    ```bash
+    prisma migrate deploy && next build
+    ```
+
+    This applies any pending migrations and then builds the Next.js application. You do not need to configure a custom build command — Vercel picks up `vercel-build` automatically.
+  </Step>
+
+  <Step title="Update BETTER_AUTH_URL after the first deploy">
+    After deployment completes, Vercel assigns your project a URL (e.g. `https://my-project.vercel.app`). Go back to **Settings → Environment Variables**, update `BETTER_AUTH_URL` to this URL, and trigger a new deployment so the change takes effect.
+
+    <Note>
+      Better Auth uses `BETTER_AUTH_URL` to generate password-reset links and other absolute URLs sent in emails. If this variable points to `localhost`, those links will not work in production.
+    </Note>
+  </Step>
+</Steps>

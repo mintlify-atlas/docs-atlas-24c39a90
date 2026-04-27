@@ -1,0 +1,147 @@
+{
+  "projectType": "saas",
+  "projectName": "Bermudez Legal Consulting",
+  "projectDescription": "A full-stack web platform for a Guatemalan law firm, combining a public-facing website with a complete internal administration panel for managing clients, appointments, messages, and blog content.",
+  "theme": "almond",
+  "primaryColor": "#6f28ad",
+  "lightColor": "#b48cd4",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "environment-variables"
+            ]
+          },
+          {
+            "group": "Public Website",
+            "pages": [
+              "public/overview",
+              "public/blog",
+              "public/contact-form",
+              "public/seo"
+            ]
+          },
+          {
+            "group": "Admin Panel",
+            "pages": [
+              "admin/overview",
+              "admin/dashboard",
+              "admin/messages",
+              "admin/appointments",
+              "admin/blog-management",
+              "admin/users-permissions"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "auth/overview",
+              "auth/two-factor",
+              "auth/password-recovery"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/vercel",
+              "deployment/database",
+              "deployment/maintenance-mode"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Public Endpoints",
+            "pages": [
+              "api/public/contact",
+              "api/public/guatemala"
+            ]
+          },
+          {
+            "group": "Admin Endpoints",
+            "pages": [
+              "api/admin/messages",
+              "api/admin/appointments",
+              "api/admin/blog",
+              "api/admin/users",
+              "api/admin/analytics",
+              "api/admin/system"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Public website with SEO-optimized pages, blog, contact form, and structured data (JSON-LD)",
+    "Full admin dashboard with stats, activity charts, and real-time notifications via polling",
+    "Appointment management with visual calendar, ICS export, and email confirmations via Brevo",
+    "Contact message management with email reply, status tracking, and assignment",
+    "Blog CMS with BlockNote rich-text editor, Cloudinary image uploads, scheduled publishing, and tag filtering",
+    "Role-based access control (RBAC) with four roles: superadmin, admin, staff, editor",
+    "Secure authentication via Better Auth with TOTP 2FA, password recovery, and session management",
+    "Audit log with immutable history of all admin actions",
+    "Maintenance mode toggle for infrastructure-level site control",
+    "Email templates with variable substitution for quick replies"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/contact — Submit public contact form (rate-limited, saves to DB, notifies admin via email)",
+    "GET /api/v1/guatemala — Retrieve Guatemala departments and municipalities",
+    "GET|POST /api/auth/{path} — Better Auth proxy (sign-in, sign-up, sign-out, forgot-password, reset-password, 2FA TOTP)",
+    "POST /api/upload/cloudinary — Upload image to Cloudinary (requires session)",
+    "GET /api/admin/messages — List contact messages",
+    "PUT /api/admin/messages/{id} — Update message status",
+    "DELETE /api/admin/messages/{id} — Delete a message (requires delete_messages permission)",
+    "POST /api/admin/messages/{id}/reply — Reply to a message via Brevo email",
+    "GET /api/admin/appointments — List appointments",
+    "POST /api/admin/appointments — Create an appointment",
+    "PUT /api/admin/appointments/{id} — Update an appointment",
+    "DELETE /api/admin/appointments/{id} — Delete an appointment (requires delete_appointments permission)",
+    "POST /api/admin/appointments/{id}/send-confirmation — Send confirmation email to client",
+    "GET /api/admin/appointments/{id}/ics — Download ICS calendar file",
+    "GET /api/admin/blog — List blog posts",
+    "POST /api/admin/blog — Create a blog post",
+    "GET /api/admin/blog/{id} — Get a blog post by ID",
+    "PUT /api/admin/blog/{id} — Update a blog post",
+    "DELETE /api/admin/blog/{id} — Delete a blog post",
+    "POST /api/admin/blog/{id}/duplicate — Duplicate a blog post as draft",
+    "GET /api/admin/users — List users (requires manage_users)",
+    "POST /api/admin/users — Create a user (requires manage_users)",
+    "GET /api/admin/users/me — Get current user profile",
+    "PUT /api/admin/users/me — Update current user profile (email signature)",
+    "PUT /api/admin/users/{id} — Update user role and permissions (requires manage_users)",
+    "DELETE /api/admin/users/{id} — Delete a user (requires manage_users)",
+    "GET /api/admin/email-templates — List email templates",
+    "POST /api/admin/email-templates — Create an email template",
+    "PUT /api/admin/email-templates/{id} — Update an email template",
+    "DELETE /api/admin/email-templates/{id} — Delete an email template",
+    "GET /api/admin/blocked-dates — List blocked calendar dates",
+    "POST /api/admin/blocked-dates — Block a calendar date",
+    "DELETE /api/admin/blocked-dates/{id} — Unblock a calendar date",
+    "GET /api/admin/stats — Get dashboard statistics",
+    "GET /api/admin/reports — Get conversion and activity reports (requires view_reports)",
+    "GET /api/admin/clients — List aggregated client directory",
+    "GET /api/admin/search — Global search across messages, appointments, and posts",
+    "GET /api/admin/audit — List audit log entries (requires audit_log)",
+    "GET /api/admin/maintenance — Get maintenance mode status (requires maintenance_mode)",
+    "POST /api/admin/maintenance — Toggle maintenance mode (requires maintenance_mode)",
+    "GET /api/admin/images — List Cloudinary images"
+  ]
+}

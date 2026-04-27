@@ -1,0 +1,86 @@
+---
+title: "Message management: inbox, replies, status tracking"
+description: "Manage contact form messages — view details, reply via email with your signature and templates, update status, and delete records."
+---
+
+The messages section at `/admin/mensajes` is the inbox for all contact form submissions from the public website. Every time a visitor submits the form at `/contact`, a new message record is created and your team receives an email notification. From this screen you can read messages, reply directly by email, track status, and manage the full message lifecycle.
+
+## Message statuses
+
+Every message has one of three statuses:
+
+| Status | Meaning |
+|--------|---------|
+| `new` | Received but not yet opened by any team member |
+| `read` | Opened — status is updated automatically when you click on a message |
+| `replied` | A reply has been sent from the panel |
+
+Status is visible as a color-coded badge on each message in the list. You can also change the status manually at any time using the dropdown in the message detail view.
+
+## Viewing a message
+
+The layout splits into two panels. The left panel is a scrollable list of messages with filters for **status**, **date**, and a **text search** across sender name, email, and subject. Click any message to load its full content in the right panel.
+
+When you open a message with `new` status, the system automatically updates it to `read`.
+
+The detail panel shows:
+- Sender name, email address, and phone number (if provided)
+- Subject line
+- Full message body
+- Received timestamp
+
+## Filtering and exporting
+
+Above the message list you can:
+- Search by name, email, or subject
+- Filter by status (`new`, `read`, `replied`)
+- Filter by a specific date
+
+Use the **Export CSV** button to download the currently filtered list as a `.csv` file — useful for reporting or handing off to a supervisor.
+
+## Replying by email
+
+Click **Responder** in the message detail panel to open the `MessageReplyPanel`. Replies are sent through **Brevo** using your personal email signature configured in `/admin/configuracion`.
+
+<Steps>
+  <Step title="Select a template (optional)">
+    Choose from any saved email template. The template's subject and body populate the fields automatically. You can edit either before sending.
+  </Step>
+  <Step title="Set the subject">
+    The subject field pre-fills with `Re: [original subject]` if the original message had one. Adjust it as needed.
+  </Step>
+  <Step title="Write your message">
+    Type or paste your reply in the body field. The reply is sent to the sender's email address with your configured signature appended.
+  </Step>
+  <Step title="Send">
+    Click **Enviar Respuesta**. On success the message status is automatically updated to `replied`.
+  </Step>
+</Steps>
+
+<Note>
+Your email signature is configured per-user in **Settings → `/admin/configuracion`**. If no signature is set, the reply is sent without one.
+</Note>
+
+## Email templates for quick replies
+
+Saved templates are accessible directly from the reply panel's template selector. Create and manage templates at `/admin/plantillas`. Templates support the `{{nombre}}` variable syntax for basic personalization.
+
+See [Users & permissions](/admin/users-permissions) to understand which roles can manage templates.
+
+## Updating status
+
+In the message detail panel, use the status dropdown to manually move a message between `new`, `read`, and `replied` at any time — for example to mark a message as read without replying, or to revert a status.
+
+## Assigning messages to team members
+
+The `ContactMessage` record supports an `assignedTo` field (the user ID of the assigned team member) and a `notes` field for internal annotations. These can be set programmatically via the `PUT /api/admin/messages/{id}` endpoint by users with the `assign_records` permission.
+
+## Deleting messages
+
+Click the trash icon in the message detail panel to permanently delete a message. Deletion requires the `delete_messages` permission. Users without this permission do not see the delete button.
+
+<Note>
+Deletion is permanent. If you need to keep a record for audit purposes, update the status to `read` or `replied` instead.
+</Note>
+
+For a full breakdown of which roles hold which permissions, see [Users & permissions](/admin/users-permissions).

@@ -1,0 +1,248 @@
+---
+title: 'Messages API — contact inbox management'
+description: 'List, update, delete, and reply to contact messages received through the public form. Replies are sent via Brevo and logged to the audit trail.'
+---
+
+The Messages resource exposes the contact inbox for the Bermudez Legal admin panel. Every message submitted through the public contact form appears here. You can update a message's status to track triage progress, reply directly to the sender via email, or permanently delete a record. All write operations require an active admin session.
+
+<Note>
+  All endpoints require a valid session cookie: `better-auth.session-token`. Requests without a session return `401`. Insufficient permissions return `403`.
+</Note>
+
+---
+
+## List messages
+
+```
+GET /api/admin/messages
+```
+
+Returns all contact messages sorted by creation date in descending order (newest first).
+
+### Response
+
+#### 200 — Success
+
+Returns an array of `ContactMessage` objects.
+
+<ResponseField name="[].id" type="string" required>
+  Unique identifier for the message (CUID).
+</ResponseField>
+
+<ResponseField name="[].name" type="string" required>
+  Full name of the sender.
+</ResponseField>
+
+<ResponseField name="[].email" type="string" required>
+  Email address of the sender.
+</ResponseField>
+
+<ResponseField name="[].phone" type="string">
+  Phone number of the sender. `null` if not provided.
+</ResponseField>
+
+<ResponseField name="[].subject" type="string" required>
+  Subject line of the message.
+</ResponseField>
+
+<ResponseField name="[].message" type="string" required>
+  Body text of the message.
+</ResponseField>
+
+<ResponseField name="[].status" type="string" required>
+  Current triage status. One of `new`, `read`, or `replied`.
+</ResponseField>
+
+<ResponseField name="[].notes" type="string">
+  Internal staff notes. `null` if none.
+</ResponseField>
+
+<ResponseField name="[].tags" type="string[]" required>
+  List of tags applied to the message.
+</ResponseField>
+
+<ResponseField name="[].assignedTo" type="string">
+  ID of the admin user this message is assigned to. `null` if unassigned.
+</ResponseField>
+
+<ResponseField name="[].createdAt" type="string" required>
+  ISO 8601 datetime when the message was received.
+</ResponseField>
+
+<ResponseField name="[].updatedAt" type="string" required>
+  ISO 8601 datetime of the last update.
+</ResponseField>
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Update message status
+
+```
+PUT /api/admin/messages/{id}
+```
+
+Updates the status of a specific message.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the message to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="status" type="string" required>
+  New status for the message. Accepted values: `new`, `read`, `replied`.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+Returns the updated `ContactMessage` object.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+## Delete a message
+
+```
+DELETE /api/admin/messages/{id}
+```
+
+Permanently deletes a contact message.
+
+<Note>
+  Requires the `delete_messages` permission. By default this permission is granted to `superadmin` and `admin` roles.
+</Note>
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the message to delete.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+```json
+{ "success": true }
+```
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `403` | Missing `delete_messages` permission. |
+| `500` | Internal server error. |
+
+---
+
+## Reply to a message
+
+```
+POST /api/admin/messages/{id}/reply
+```
+
+Sends an email reply to the message sender via Brevo, using the authenticated user's email signature. After the email is dispatched the message status is automatically changed to `replied` and the action is recorded in the audit log.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the message to reply to.
+</ParamField>
+
+### Request body
+
+<ParamField body="subject" type="string">
+  Email subject line. Optional — if omitted, a default subject is used.
+</ParamField>
+
+<ParamField body="body" type="string" required>
+  HTML or plain-text body of the reply email.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+```json
+{ "success": true }
+```
+
+### Side effects
+
+- Sends an email to the message sender via Brevo.
+- Sets `status` to `replied` on the message record.
+- Appends a `replied` entry to the audit log.
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Missing or invalid request body. |
+| `401` | No active session. |
+| `404` | Message not found. |
+| `500` | Internal server error or email delivery failure. |
+
+---
+
+## Examples
+
+<RequestExample>
+
+```bash List messages
+curl -b cookies.txt \
+  http://localhost:3000/api/admin/messages
+```
+
+```bash Reply to message
+curl -b cookies.txt \
+  -X POST http://localhost:3000/api/admin/messages/clx1234abcdef/reply \
+  -H "Content-Type: application/json" \
+  -d '{"subject": "Re: Consulta legal", "body": "Gracias por contactarnos. Nos pondremos en contacto pronto."}'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json List messages — 200
+[
+  {
+    "id": "clx1234abcdef",
+    "name": "Ana Pérez",
+    "email": "ana@example.com",
+    "phone": "+502 5555-1234",
+    "subject": "Consulta sobre herencia",
+    "message": "Quisiera saber más sobre el proceso de sucesión.",
+    "status": "new",
+    "notes": null,
+    "tags": [],
+    "assignedTo": null,
+    "createdAt": "2024-05-10T14:30:00.000Z",
+    "updatedAt": "2024-05-10T14:30:00.000Z"
+  }
+]
+```
+
+```json Reply — 200
+{ "success": true }
+```
+
+</ResponseExample>

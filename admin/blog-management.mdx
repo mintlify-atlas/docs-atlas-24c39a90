@@ -1,0 +1,87 @@
+---
+title: "Blog: write and publish posts with BlockNote CMS"
+description: "Create and manage blog posts using BlockNote rich-text editor, Cloudinary image uploads, scheduled publishing, and a built-in SEO preview."
+---
+
+The blog section at `/admin/blog` is the full content management system for the firm's public articles. You can create posts with a rich-text editor, upload images directly to Cloudinary, apply tags for filtering, schedule future publication dates, and duplicate existing posts as drafts for quick variations.
+
+## Blog post fields
+
+Each blog post stores the following data:
+
+| Field | Description |
+|-------|-------------|
+| `title` | Article headline shown on the blog listing and detail pages |
+| `slug` | URL-friendly identifier auto-generated from the title (e.g. `derecho-laboral-2024`) |
+| `date` | Date displayed on the post |
+| `summary` | Short excerpt shown on the blog listing card |
+| `content` | Full article body in BlockNote JSON format |
+| `tags` | Array of tag strings used for filtering on the public blog |
+| `image` | Cover image URL (hosted on Cloudinary) |
+| `published` | Boolean — `true` means the post is live on the public site |
+| `publishedAt` | Optional future timestamp for scheduled publishing |
+
+## Creating a post
+
+<Steps>
+  <Step title="Navigate to the editor">
+    From `/admin/blog`, click **Nuevo Articulo**. This opens the post editor at `/admin/blog/nuevo`.
+  </Step>
+  <Step title="Write your content">
+    The body field uses **BlockNote**, a block-based rich-text editor. Each paragraph, heading, image, or list is an independent block. Use the slash command (`/`) to insert different block types or format text with the floating toolbar.
+  </Step>
+  <Step title="Upload a cover image">
+    Click the image block or the cover image field to open the uploader. Images are uploaded directly to **Cloudinary** from the browser — no server-side processing needed. The returned CDN URL is stored with the post.
+  </Step>
+  <Step title="Add metadata">
+    Fill in the title, summary, and tags. The slug is generated automatically from the title but can be edited manually before saving.
+  </Step>
+  <Step title="Save as draft or publish">
+    Save without a `publishedAt` date to keep the post as a draft. Toggle **published** to make it live immediately, or set a `publishedAt` timestamp to schedule future publication.
+  </Step>
+</Steps>
+
+## Publishing and scheduled publishing
+
+A post appears on the public blog (`/blog`) only when **both** conditions are met:
+1. `published` is `true`
+2. `publishedAt` is either unset or is a date in the past
+
+To schedule a post for future publication:
+- Set `published` to `true`
+- Use the **schedule-publish** component to set a future date and time for `publishedAt`
+
+The public blog page filters out any post where `publishedAt` is in the future, so the article stays invisible until the scheduled moment. There is no background job — the filter runs at request time.
+
+<Note>
+The `publishedAt` field controls visibility on the public site. The `published` boolean must also be `true` for the post to ever appear.
+</Note>
+
+## Tagging and filtering
+
+Tags are free-form strings attached to each post. On the public blog, visitors can filter articles by tag. In the admin list view, tags appear in the table alongside each post title so you can scan content at a glance.
+
+## Duplicating articles
+
+From the blog list, use the duplicate action (available via `POST /api/admin/blog/{id}/duplicate`) to create an exact copy of a post as a **draft** (`published: false`). This is useful for creating variations of an existing article or using a well-structured post as a starting template.
+
+## SEO preview
+
+The post editor includes an **SEO preview** component that renders a simulated Google search result snippet using the post's title and summary. Use this to confirm that the title fits within the character limit and the description reads well before publishing.
+
+## Roles that can manage the blog
+
+Access to the blog section is controlled by the `manage_blog` permission:
+
+| Role | Access |
+|------|--------|
+| `superadmin` | Full access — create, edit, publish, delete |
+| `admin` | Full access — create, edit, publish, delete |
+| `editor` | Create and edit posts, publish with the `publish` permission |
+| `staff` | No access to the blog section |
+
+<Note>
+The **delete** button in the blog list is only shown to users with the `admin` or `superadmin` role. Editors can create and publish but cannot delete posts.
+</Note>
+
+See [Users & permissions](/admin/users-permissions) for the complete permissions reference.

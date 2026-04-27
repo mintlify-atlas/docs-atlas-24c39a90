@@ -1,0 +1,128 @@
+---
+title: "Environment variables reference for Bermudez Legal"
+description: "Complete reference for all environment variables required by Bermudez Legal Consulting, including database, auth, Cloudinary, and Brevo configuration."
+---
+
+Bermudez Legal Consulting reads its configuration from environment variables at runtime. Copy `.env.example` to `.env` and set each variable before starting the development server. Required variables must be present or the application will not start correctly.
+
+```bash
+cp .env.example .env
+```
+
+<Warning>
+  Never commit your `.env` file to version control. It contains secrets that must remain private. The `.env.example` file is safe to commit — it contains only placeholder values.
+</Warning>
+
+---
+
+## Database
+
+<ParamField path="DATABASE_URL" type="string" required>
+  PostgreSQL connection string used by Prisma to connect to your database.
+
+  For local development with the included Docker setup, use the default value from `.env.example`:
+
+  ```
+  postgresql://postgres:postgres@localhost:5432/myapp_db
+  ```
+
+  In production, replace this with your hosted PostgreSQL connection string from providers like [Neon](https://neon.tech), [Supabase](https://supabase.com), or [Railway](https://railway.app).
+</ParamField>
+
+---
+
+## Authentication
+
+These variables configure [Better Auth](https://better-auth.dev), which handles sessions, 2FA, and password recovery.
+
+<ParamField path="BETTER_AUTH_SECRET" type="string" required>
+  Secret key used to sign and verify session tokens. Must be a long, random string.
+
+  Generate a secure value with:
+
+  ```bash
+  openssl rand -base64 32
+  ```
+
+  <Warning>
+    Keep this value secret. Rotating it will invalidate all active sessions.
+  </Warning>
+</ParamField>
+
+<ParamField path="BETTER_AUTH_URL" type="string" required>
+  Base URL of the application. Better Auth uses this to construct callback URLs for password recovery emails and OAuth flows.
+
+  ```
+  # Local development
+  BETTER_AUTH_URL=http://localhost:3000
+
+  # Production (replace with your actual domain)
+  BETTER_AUTH_URL=https://your-domain.com
+  ```
+</ParamField>
+
+---
+
+## Cloudinary
+
+Cloudinary is used for image storage and CDN delivery. Blog post images and other media are uploaded to your Cloudinary account. Get your credentials from the [Cloudinary dashboard](https://cloudinary.com).
+
+<ParamField path="CLOUDINARY_CLOUD_NAME" type="string" required>
+  The cloud name shown in your Cloudinary dashboard. Used server-side for authenticated API requests.
+</ParamField>
+
+<ParamField path="CLOUDINARY_API_KEY" type="string" required>
+  API key for your Cloudinary account. Used only on the server — never exposed to the browser.
+</ParamField>
+
+<ParamField path="CLOUDINARY_API_SECRET" type="string" required>
+  API secret for your Cloudinary account. Used only on the server.
+
+  <Warning>
+    Never expose `CLOUDINARY_API_SECRET` to the client. Do not prefix it with `NEXT_PUBLIC_`.
+  </Warning>
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME" type="string" required>
+  Your Cloudinary cloud name, made available to browser-side components (such as `next-cloudinary` image components). Set to the same value as `CLOUDINARY_CLOUD_NAME`.
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET" type="string" required>
+  An unsigned upload preset that allows client-side image uploads without exposing your API secret. Create one in your Cloudinary dashboard under **Settings → Upload → Upload presets**.
+</ParamField>
+
+<ParamField path="CLOUDINARY_FOLDER" type="string">
+  Optional. The folder path in your Cloudinary account where uploaded images are stored. Use a project-specific name to keep your media organized.
+
+  ```
+  CLOUDINARY_FOLDER=bermudez-legal
+  ```
+
+  If not set, images are uploaded to the root of your Cloudinary account.
+</ParamField>
+
+---
+
+## Email (Brevo)
+
+Brevo (formerly Sendinblue) sends transactional emails: contact form notifications, appointment confirmations, password recovery emails, and admin message replies. Get your API key from the [Brevo API keys page](https://app.brevo.com/settings/keys/api).
+
+<ParamField path="BREVO_API_KEY" type="string" required>
+  Your Brevo API key. Keys begin with `xkeysib-`.
+</ParamField>
+
+<ParamField path="BREVO_SENDER_EMAIL" type="string" required>
+  The email address that appears in the **From** field of outgoing emails. This address must be verified in your Brevo account.
+</ParamField>
+
+<ParamField path="BREVO_SENDER_NAME" type="string" required>
+  The display name that appears alongside the sender email in email clients.
+
+  ```
+  BREVO_SENDER_NAME=Bermudez Legal Consulting
+  ```
+</ParamField>
+
+<ParamField path="ADMIN_EMAIL" type="string">
+  Optional. The email address that receives notifications when a visitor submits the public contact form. If not set, contact form submissions are saved to the database but no email notification is sent.
+</ParamField>

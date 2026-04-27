@@ -1,0 +1,53 @@
+---
+title: "Admin dashboard: stats, charts, and activity"
+description: "Understand every element on the admin dashboard — stat cards, activity chart, priority alerts, and recent messages and appointments lists."
+---
+
+The dashboard at `/admin` is the first screen you see after logging in. It gives you an instant snapshot of the firm's current state: how many messages are waiting, how many appointments need confirmation, recent activity trends, and urgent items that need immediate action.
+
+## Greeting section
+
+At the top of the page a time-aware greeting addresses you by name — "Buenos días", "Buenas tardes", or "Buenas noches" depending on the current hour — alongside today's full date. The system reads your name from the active Better Auth session.
+
+## Priority alerts
+
+Directly below the greeting, the **priority alerts** panel appears only when there is something requiring attention. It displays:
+
+- The number of **new (unread) messages** from the contact form, linking directly to `/admin/mensajes`
+- The number of **pending appointments** that have not yet been confirmed, linking to `/admin/citas`
+
+When both counts are zero, the alerts panel is hidden entirely so the dashboard stays clean.
+
+<Note>
+Priority alert counts are fetched server-side on page load. The `useAdminNotifications` hook in the panel header polls for updates between page loads so the badge in the navigation stays current.
+</Note>
+
+## Stat cards
+
+Three cards sit below the alerts in a three-column grid. Each card shows a total count and a highlighted subset count so you can see both the overall volume and the items demanding action.
+
+| Card | Total | Highlighted count | Links to |
+|------|-------|------------------|---------|
+| **Messages** | All contact form messages | New (unread) messages | `/admin/mensajes` |
+| **Appointments** | All appointments ever created | Pending (unconfirmed) appointments | `/admin/citas` |
+| **Articles** | All blog posts | Published posts | `/admin/blog` |
+
+The Articles card also includes a shortcut to create a new post at `/admin/blog/nuevo`.
+
+## Activity chart
+
+Below the stat cards, the **ActivityChart** component (built with Recharts) visualises two datasets:
+
+- **Messages by month** — a line or bar chart of inbound contact form messages grouped by calendar month, covering the past 6 months
+- **Appointments by service** — the top 5 most-booked services across all time, shown as a ranked bar chart
+
+Both charts render on the client using data fetched server-side at page load.
+
+## Recent activity
+
+The bottom section of the dashboard is a two-column grid showing the most recent records in each key area:
+
+- **Recent messages** — the 5 most recently received contact form messages, with sender name, subject, status badge, and timestamp
+- **Upcoming appointments** — the next 5 scheduled appointments ordered by date, showing client name, date, time, and service
+
+Click any item to navigate directly to its detail page.

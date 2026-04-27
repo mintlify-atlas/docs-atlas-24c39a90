@@ -1,0 +1,103 @@
+---
+title: 'POST /api/v1/contact — Submit contact form'
+description: 'Send a contact form message from the public site. The server validates the payload, saves it to the database, and notifies the admin by email.'
+---
+
+Submit a contact form message from the public website. The endpoint validates all fields using Zod, persists the record as a `ContactMessage` in the database, and fires an email notification to the administrator via Brevo. No authentication is required.
+
+## Endpoint
+
+```
+POST /api/v1/contact
+```
+
+<Info>
+  This is a public endpoint. No authentication or API key is required.
+</Info>
+
+<Warning>
+  Rate limit: **5 requests per IP per 60 seconds**. Requests that exceed this limit receive a `429 Too Many Requests` response.
+</Warning>
+
+## Request body
+
+<ParamField body="name" type="string" required>
+  Full name of the person submitting the form. Minimum 2 characters.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Email address of the sender. Must be a valid email format.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Phone number of the sender. Optional — omit the field if not available.
+</ParamField>
+
+<ParamField body="subject" type="string" required>
+  Subject line of the message. Minimum 3 characters.
+</ParamField>
+
+<ParamField body="message" type="string" required>
+  Body of the message. Minimum 10 characters.
+</ParamField>
+
+## Response
+
+### 200 — Success
+
+Returns a JSON object confirming the message was received and saved.
+
+<ResponseField name="success" type="boolean" required>
+  Always `true` when the request succeeds.
+</ResponseField>
+
+```json
+{ "success": true }
+```
+
+### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Validation failed — one or more fields are missing or do not meet the minimum length or format requirements. |
+| `429` | Rate limit exceeded — more than 5 requests from this IP in the past 60 seconds. |
+| `500` | Internal server error. |
+
+## Side effects
+
+- The message is saved as a `ContactMessage` record in the database with `status: "new"`.
+- An HTML email notification is sent to the administrator at `ADMIN_EMAIL` via Brevo. If the email delivery fails, the message is still saved and the endpoint returns `200`.
+
+## Example
+
+<RequestExample>
+
+```bash cURL
+curl -X POST http://localhost:3000/api/v1/contact \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Juan García", "email": "juan@example.com", "subject": "Consulta legal", "message": "Necesito asesoría sobre un contrato."}'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{ "success": true }
+```
+
+```json 400
+{
+  "success": false,
+  "error": "Datos invalidos. Verifica todos los campos."
+}
+```
+
+```json 500
+{
+  "success": false,
+  "error": "Error interno del servidor"
+}
+```
+
+</ResponseExample>

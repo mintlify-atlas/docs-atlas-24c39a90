@@ -1,0 +1,69 @@
+---
+title: 'API authentication: session cookies and curl'
+description: 'Obtain a session cookie via Better Auth and pass it to admin endpoints. Includes curl examples for signing in and making authenticated API requests.'
+---
+
+The Bermudez Legal API uses session-based authentication managed by [Better Auth](https://www.better-auth.com). When you sign in, Better Auth sets a session cookie in the response. All subsequent requests to admin endpoints must include that cookie. No API keys or bearer tokens are involved.
+
+## Session cookie
+
+The cookie set by Better Auth is named:
+
+```
+better-auth.session-token
+```
+
+Your browser stores and sends this cookie automatically once you are signed in through the admin panel. For server-to-server calls or `curl`, you need to capture and pass it explicitly.
+
+## Signing in
+
+Send a `POST` request to `/api/auth/sign-in/email` with your credentials:
+
+```json
+{
+  "email": "admin@example.com",
+  "password": "admin123"
+}
+```
+
+On success, Better Auth returns a `200` response and sets the `better-auth.session-token` cookie.
+
+## Curl examples
+
+<CodeGroup>
+
+```bash Sign in and save cookie
+curl -X POST http://localhost:3000/api/auth/sign-in/email \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@example.com", "password": "admin123"}' \
+  -c cookies.txt
+```
+
+```bash Make an authenticated request
+curl http://localhost:3000/api/admin/messages \
+  -b cookies.txt
+```
+
+</CodeGroup>
+
+The `-c cookies.txt` flag saves the session cookie to a file. The `-b cookies.txt` flag sends it back on subsequent requests. For inline use, pass the token directly:
+
+```bash
+curl http://localhost:3000/api/admin/messages \
+  -H "Cookie: better-auth.session-token=<token>"
+```
+
+## Error responses
+
+| Status | Cause |
+|---|---|
+| `401 Unauthorized` | No session cookie present, or the session has expired |
+| `403 Forbidden` | Session is valid but the user lacks the required permission for that endpoint |
+
+<Note>
+  Admin endpoints require a valid, active session. If your session expires, repeat the sign-in step to obtain a new cookie before retrying.
+</Note>
+
+<Warning>
+  Always use HTTPS in production. Session cookies transmitted over plain HTTP can be intercepted, giving an attacker full access to the admin panel.
+</Warning>

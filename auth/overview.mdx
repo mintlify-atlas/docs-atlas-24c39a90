@@ -1,0 +1,48 @@
+---
+title: "Sign in to the Bermudez Legal admin panel"
+description: "Learn how admin authentication works — from logging in with email and password to protected routes and personal account settings."
+---
+
+Access to the admin panel is protected by email and password authentication. Every admin user has their own account, and all pages under `/admin` require an active session before you can view them.
+
+## How to log in
+
+Go to `/admin/login` and enter your email address and password. If your credentials are correct, you're redirected to the `/admin` dashboard.
+
+If you have [two-factor authentication](/auth/two-factor) enabled on your account, you won't go directly to the dashboard — you'll be redirected to `/admin/2fa` to enter your 6-digit TOTP code first.
+
+<Note>
+Passwords must be at least 6 characters. If this is your first time logging in after a system update, use **Forgot your password?** on the login page to set a new one.
+</Note>
+
+## Authentication pages
+
+| Page | Path | Purpose |
+|------|------|---------|
+| Login | `/admin/login` | Sign in with email and password |
+| Two-factor verification | `/admin/2fa` | Enter your TOTP code when 2FA is active |
+| Forgot password | `/admin/forgot-password` | Request a password reset link by email |
+| Reset password | `/admin/reset-password` | Set a new password using the link from your email |
+
+## Protected routes
+
+All `/admin/*` routes except the four authentication pages above require an active session. If you try to access a protected page without being signed in, the system redirects you to `/admin/login` with a `?callbackUrl=` parameter pointing to the page you tried to reach. After signing in successfully, you'll land on the page you originally requested.
+
+## Personal settings
+
+Once you're logged in, go to **Settings** at `/admin/configuracion` to manage your personal account. From there you can:
+
+- Edit your email signature (appended automatically when you reply to messages from the panel)
+- Change your password
+- Enable, verify, or disable two-factor authentication
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Two-factor authentication" icon="shield" href="/auth/two-factor">
+    Add a second layer of security to your account with a TOTP authenticator app.
+  </Card>
+  <Card title="Password recovery" icon="key" href="/auth/password-recovery">
+    Reset a forgotten password or change your current one from within the panel.
+  </Card>
+</CardGroup>

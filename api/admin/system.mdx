@@ -1,0 +1,452 @@
+---
+title: 'System API — maintenance and audit log'
+description: 'Control maintenance mode, browse the immutable audit log, and manage reusable email templates with {{nombre}} variable substitution.'
+---
+
+The System group covers operational and governance endpoints for the Bermudez Legal admin panel. Maintenance mode lets you take the public site offline for unauthenticated visitors while you work. The audit log provides an immutable record of every significant action taken by any admin user. Email templates let you save and reuse common message bodies with `{{nombre}}` variable substitution. All endpoints require an active admin session; some require specific permissions.
+
+<Note>
+  All endpoints require a valid session cookie: `better-auth.session-token`. Requests without a session return `401`. Permission-gated endpoints return `403` when the required permission is missing.
+</Note>
+
+---
+
+## Maintenance mode
+
+### Get maintenance status
+
+```
+GET /api/admin/maintenance
+```
+
+Returns the current state of maintenance mode.
+
+<Note>
+  Requires the `maintenance_mode` permission. This permission is exclusive to the `superadmin` role by default.
+</Note>
+
+#### Response
+
+##### 200 — Success
+
+<ResponseField name="enabled" type="boolean" required>
+  `true` if maintenance mode is currently active, `false` otherwise.
+</ResponseField>
+
+```json
+{ "enabled": false }
+```
+
+#### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `403` | Missing `maintenance_mode` permission. |
+| `500` | Internal server error. |
+
+---
+
+### Toggle maintenance mode
+
+```
+POST /api/admin/maintenance
+```
+
+Enables or disables maintenance mode. When enabled, the public site returns `HTTP 503` to any visitor without an active admin session.
+
+<Note>
+  Requires the `maintenance_mode` permission.
+</Note>
+
+#### Request body
+
+<ParamField body="enabled" type="boolean" required>
+  `true` to enable maintenance mode, `false` to disable it.
+</ParamField>
+
+#### Response
+
+##### 200 — Success
+
+<ResponseField name="success" type="boolean" required>
+  Always `true` when the operation succeeds.
+</ResponseField>
+
+<ResponseField name="enabled" type="boolean" required>
+  The new maintenance mode state.
+</ResponseField>
+
+```json
+{ "success": true, "enabled": true }
+```
+
+#### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `403` | Missing `maintenance_mode` permission. |
+| `500` | Internal server error. |
+
+---
+
+## Audit log
+
+### List audit log entries
+
+```
+GET /api/admin/audit
+```
+
+Returns a paginated list of audit log entries recording all significant admin actions.
+
+<Note>
+  Requires the `audit_log` permission. Granted by default to `superadmin` and `admin` roles.
+</Note>
+
+### Query parameters
+
+<ParamField query="page" type="number" default="1">
+  Page number for pagination.
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Number of entries per page.
+</ParamField>
+
+<ParamField query="entity" type="string">
+  Filter by entity type. One of `message`, `appointment`, `post`, `user`, or `template`.
+</ParamField>
+
+<ParamField query="userId" type="string">
+  Filter entries by the ID of the user who performed the action.
+</ParamField>
+
+<ParamField query="entityId" type="string">
+  Filter entries by the ID of the affected record.
+</ParamField>
+
+### Response
+
+#### 200 — Success
+
+<ResponseField name="logs" type="object[]" required>
+  Array of `AuditLog` entries for the current page.
+
+  <Expandable title="AuditLog properties">
+    <ResponseField name="id" type="string" required>
+      Unique identifier for the log entry (CUID).
+    </ResponseField>
+    <ResponseField name="userId" type="string" required>
+      ID of the admin user who performed the action.
+    </ResponseField>
+    <ResponseField name="userEmail" type="string" required>
+      Email address of the admin user at the time of the action.
+    </ResponseField>
+    <ResponseField name="action" type="string" required>
+      Action performed. One of `created`, `updated`, `deleted`, `replied`, or `status_changed`.
+    </ResponseField>
+    <ResponseField name="entity" type="string" required>
+      Entity type affected. One of `message`, `appointment`, `post`, `user`, or `template`.
+    </ResponseField>
+    <ResponseField name="entityId" type="string" required>
+      ID of the affected record.
+    </ResponseField>
+    <ResponseField name="details" type="object">
+      Additional context about the action (e.g., changed fields or previous values). `null` if not applicable.
+    </ResponseField>
+    <ResponseField name="createdAt" type="string" required>
+      ISO 8601 datetime when the action was recorded.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pagination" type="object" required>
+  Pagination metadata.
+
+  <Expandable title="properties">
+    <ResponseField name="page" type="number" required>
+      Current page number.
+    </ResponseField>
+    <ResponseField name="limit" type="number" required>
+      Entries per page.
+    </ResponseField>
+    <ResponseField name="total" type="number" required>
+      Total number of matching log entries.
+    </ResponseField>
+    <ResponseField name="totalPages" type="number" required>
+      Total number of pages.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+#### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `403` | Missing `audit_log` permission. |
+| `500` | Internal server error. |
+
+---
+
+## Email templates
+
+Email templates let you save reusable message bodies for common communication scenarios. Templates support `{{nombre}}` variable substitution — the placeholder is replaced with the recipient's name at send time.
+
+### List templates
+
+```
+GET /api/admin/email-templates
+```
+
+Returns all saved email templates sorted by name.
+
+#### Response
+
+##### 200 — Success
+
+Returns an array of `EmailTemplate` objects.
+
+<ResponseField name="[].id" type="string" required>
+  Unique identifier (CUID).
+</ResponseField>
+
+<ResponseField name="[].name" type="string" required>
+  Unique template name used to identify it in the UI and API.
+</ResponseField>
+
+<ResponseField name="[].subject" type="string" required>
+  Default email subject line for the template.
+</ResponseField>
+
+<ResponseField name="[].body" type="string" required>
+  Template body. Supports `{{nombre}}` for recipient name substitution.
+</ResponseField>
+
+<ResponseField name="[].createdAt" type="string" required>
+  ISO 8601 datetime of creation.
+</ResponseField>
+
+<ResponseField name="[].updatedAt" type="string" required>
+  ISO 8601 datetime of the last update.
+</ResponseField>
+
+---
+
+### Create a template
+
+```
+POST /api/admin/email-templates
+```
+
+Creates a new email template. The `name` must be unique across all templates.
+
+#### Request body
+
+<ParamField body="name" type="string" required>
+  Unique identifier name for the template.
+</ParamField>
+
+<ParamField body="subject" type="string" required>
+  Default email subject line.
+</ParamField>
+
+<ParamField body="body" type="string" required>
+  Template body. Use `{{nombre}}` where you want the recipient's name inserted.
+</ParamField>
+
+#### Response
+
+##### 201 — Created
+
+Returns the newly created `EmailTemplate` object.
+
+#### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Missing required fields or name already in use. |
+| `401` | No active session. |
+| `500` | Internal server error. |
+
+---
+
+### Get template by ID
+
+```
+GET /api/admin/email-templates/{id}
+```
+
+Returns a single email template by its ID.
+
+#### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the template.
+</ParamField>
+
+#### Response
+
+##### 200 — Success
+
+Returns the `EmailTemplate` object.
+
+#### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `404` | Template not found. |
+| `500` | Internal server error. |
+
+---
+
+### Update a template
+
+```
+PUT /api/admin/email-templates/{id}
+```
+
+Updates one or more fields on an existing email template.
+
+#### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the template to update.
+</ParamField>
+
+#### Request body
+
+<ParamField body="name" type="string">
+  Updated template name.
+</ParamField>
+
+<ParamField body="subject" type="string">
+  Updated subject line.
+</ParamField>
+
+<ParamField body="body" type="string">
+  Updated template body.
+</ParamField>
+
+#### Response
+
+##### 200 — Success
+
+Returns the updated `EmailTemplate` object.
+
+#### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Invalid request body. |
+| `401` | No active session. |
+| `404` | Template not found. |
+| `500` | Internal server error. |
+
+---
+
+### Delete a template
+
+```
+DELETE /api/admin/email-templates/{id}
+```
+
+Permanently deletes an email template.
+
+#### Path parameters
+
+<ParamField path="id" type="string" required>
+  CUID of the template to delete.
+</ParamField>
+
+#### Response
+
+##### 200 — Success
+
+```json
+{ "success": true }
+```
+
+#### Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No active session. |
+| `404` | Template not found. |
+| `500` | Internal server error. |
+
+---
+
+## Examples
+
+<RequestExample>
+
+```bash Toggle maintenance mode on
+curl -b cookies.txt \
+  -X POST http://localhost:3000/api/admin/maintenance \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true}'
+```
+
+```bash List audit log
+curl -b cookies.txt \
+  "http://localhost:3000/api/admin/audit?page=1&limit=20&entity=message"
+```
+
+```bash Create email template
+curl -b cookies.txt \
+  -X POST http://localhost:3000/api/admin/email-templates \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "bienvenida",
+    "subject": "Bienvenido a Bermudez Legal",
+    "body": "Estimado {{nombre}}, gracias por contactarnos. Nos pondremos en contacto a la brevedad."
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Toggle maintenance — 200
+{ "success": true, "enabled": true }
+```
+
+```json Audit log — 200
+{
+  "logs": [
+    {
+      "id": "clxaudit345678",
+      "userId": "clxuser789012",
+      "userEmail": "admin@bermudezlegal.com",
+      "action": "replied",
+      "entity": "message",
+      "entityId": "clx1234abcdef",
+      "details": { "subject": "Re: Consulta sobre herencia" },
+      "createdAt": "2024-05-10T15:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1
+  }
+}
+```
+
+```json Create template — 201
+{
+  "id": "clxtpl901234",
+  "name": "bienvenida",
+  "subject": "Bienvenido a Bermudez Legal",
+  "body": "Estimado {{nombre}}, gracias por contactarnos. Nos pondremos en contacto a la brevedad.",
+  "createdAt": "2024-05-18T10:00:00.000Z",
+  "updatedAt": "2024-05-18T10:00:00.000Z"
+}
+```
+
+</ResponseExample>

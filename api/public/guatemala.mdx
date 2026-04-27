@@ -1,0 +1,78 @@
+---
+title: 'GET /api/v1/guatemala — Geographic data'
+description: 'Retrieve the complete list of Guatemala departments and their municipalities. Used by appointment and contact forms for client location selection.'
+---
+
+Returns the full list of Guatemala's departments, each with their corresponding municipalities. The data is served from a static JSON file and requires no authentication. The appointment and contact forms use this endpoint to populate location selectors.
+
+## Endpoint
+
+```
+GET /api/v1/guatemala
+```
+
+<Info>
+  This is a public endpoint. No authentication or API key is required.
+</Info>
+
+## Response
+
+### 200 — Success
+
+Returns an array of department objects. Each department includes its code, name, and a list of municipalities.
+
+<ResponseField name="[].codigo" type="string" required>
+  Numeric department code as a string (e.g., `"1"` for Guatemala).
+</ResponseField>
+
+<ResponseField name="[].nombre" type="string" required>
+  Department name (e.g., `"Guatemala"`).
+</ResponseField>
+
+<ResponseField name="[].municipios" type="array" required>
+  List of municipalities belonging to this department.
+
+  <Expandable title="municipio properties">
+    <ResponseField name="codigo" type="string" required>
+      Municipality code as a string. Combines the department code with a two-digit municipality index (e.g., `"101"` for Guatemala city).
+    </ResponseField>
+    <ResponseField name="nombre" type="string" required>
+      Municipality name (e.g., `"Guatemala"`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example
+
+<RequestExample>
+
+```bash cURL
+curl http://localhost:3000/api/v1/guatemala
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "codigo": "1",
+    "nombre": "Guatemala",
+    "municipios": [
+      { "codigo": "101", "nombre": "Guatemala" },
+      { "codigo": "102", "nombre": "Santa Catarina Pinula" }
+    ]
+  },
+  {
+    "codigo": "2",
+    "nombre": "Alta Verapaz",
+    "municipios": [
+      { "codigo": "201", "nombre": "Cobán" },
+      { "codigo": "202", "nombre": "San Pedro Carchá" }
+    ]
+  }
+]
+```
+
+</ResponseExample>

@@ -1,0 +1,101 @@
+---
+title: "Users, roles, and permissions in the admin panel"
+description: "Manage admin team accounts, assign roles, and configure granular permissions with the built-in RBAC system — four roles and nine individual permissions."
+---
+
+The users section at `/admin/usuarios` is where you create and manage staff accounts, assign roles, and grant additional granular permissions beyond what a role provides by default. The system uses role-based access control (RBAC) with four built-in roles and nine individual permissions that can be mixed and matched.
+
+Accessing this section requires the `manage_users` permission.
+
+## The four roles
+
+| Role | Access level |
+|------|-------------|
+| `superadmin` | Full access to every feature. Cannot be restricted. Typically the technical owner. |
+| `admin` | All operational permissions: reports, blog, publishing, message and appointment deletion, audit log, and record assignment. Cannot manage users or toggle maintenance mode. |
+| `staff` | Minimal access — can view most sections but can only assign records to other team members. No delete or publish rights. |
+| `editor` | Blog-focused role — can create, edit, and publish articles. No access to messages, appointments, or reports. |
+
+## Permissions matrix
+
+The table below shows which permissions each role holds by default. Additional permissions can be granted to individual users on top of their base role.
+
+| Permission | `superadmin` | `admin` | `staff` | `editor` |
+|-----------|:---:|:---:|:---:|:---:|
+| `view_reports` | ✓ | ✓ | — | — |
+| `manage_blog` | ✓ | ✓ | — | ✓ |
+| `publish` | ✓ | ✓ | — | ✓ |
+| `delete_messages` | ✓ | ✓ | — | — |
+| `delete_appointments` | ✓ | ✓ | — | — |
+| `audit_log` | ✓ | ✓ | — | — |
+| `assign_records` | ✓ | ✓ | ✓ | — |
+| `manage_users` | ✓ | — | — | — |
+| `maintenance_mode` | ✓ | — | — | — |
+
+## Granular permissions reference
+
+Each permission gates a specific capability in the panel:
+
+| Permission | What it controls |
+|-----------|-----------------|
+| `view_reports` | Access to the reports page at `/admin/reportes` |
+| `manage_blog` | Create and edit blog posts |
+| `publish` | Toggle a post's `published` state (requires `manage_blog`) |
+| `delete_messages` | Permanently delete contact form messages |
+| `delete_appointments` | Permanently delete appointment records |
+| `audit_log` | View the audit log at `/admin/audit` |
+| `assign_records` | Assign messages or appointments to other team members |
+| `manage_users` | Create, edit, and delete user accounts |
+| `maintenance_mode` | Activate or deactivate maintenance mode via the API |
+
+## Creating a user
+
+<Steps>
+  <Step title="Open the create form">
+    Click **Nuevo Usuario** at the top right of `/admin/usuarios`. The form expands inline on the page.
+  </Step>
+  <Step title="Fill in the account details">
+    Enter the user's name, email address, and a temporary password (minimum 6 characters). The email address becomes their login credential.
+  </Step>
+  <Step title="Select a role">
+    Choose from `superadmin`, `admin`, `staff`, or `editor`. The role determines the user's default permission set.
+  </Step>
+  <Step title="Grant additional permissions (optional)">
+    Below the role selector, a permission checklist allows you to grant individual permissions on top of the base role. You can only grant permissions you already hold yourself.
+  </Step>
+  <Step title="Create the account">
+    Click **Crear Usuario**. The user can now log in at `/admin/login` with the credentials you set.
+  </Step>
+</Steps>
+
+<Note>
+The create form is only visible to users with the `manage_users` permission. Other users who navigate to `/admin/usuarios` are redirected to `/admin`.
+</Note>
+
+## Changing a user's permissions
+
+In the user table, click the **Permisos** button on any row (except your own account) to enter inline permission editing mode. Toggle individual permissions on or off, then click the checkmark to save.
+
+<Note>
+Updating a user's permissions invalidates their active sessions. They will be required to log in again the next time they make a request.
+</Note>
+
+You cannot edit your own permissions from this screen. Contact another user with `manage_users` access.
+
+## Email signature configuration
+
+Each user can configure a personal email signature used when replying to contact messages via Brevo. The signature is set in **Settings → `/admin/configuracion`** and is appended automatically to every reply sent from the `MessageReplyPanel`.
+
+## Audit log
+
+The audit log at `/admin/audit` records every significant action taken in the panel — creating, updating, deleting, and replying to records — as an immutable, paginated log. Each entry captures:
+
+- Timestamp
+- The user's email address
+- The action taken (`created`, `updated`, `deleted`, `replied`, `status_changed`)
+- The entity type affected (`message`, `appointment`, `post`, `user`, `template`)
+- The entity's ID
+
+You can filter the log by entity type using the dropdown. Pagination is available for large logs (20 entries per page).
+
+Viewing the audit log requires the `audit_log` permission. Users without it cannot see the `/admin/audit` page.
